@@ -1,0 +1,82 @@
+{% extends 'base.html' %}
+{% block content %}
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css">
+
+<div class="container mt-5">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2 class="mb-0">📝 Laudos </h2>
+        <a href="{% url 'ecgautomatico_form' %}" class="btn btn-success">
+            <i class="bi bi-plus-circle"></i> Novo Laudo
+        </a>
+    </div>
+
+    <div class="table-responsive shadow-sm rounded">
+        <table class="table table-hover table-striped table-bordered align-middle" id="data">
+            <thead class="table-dark text-center">
+                <tr>
+                    <th>Título</th>
+                    <th>Conteúdo</th>
+                    <th>Categoria</th>
+                    <th>Ações</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for laudo in laudos %}
+                <tr>
+                    <td>{{ laudo.titulo }}</td>
+                    <td>
+                        {{ laudo.conteudo|truncatechars:100 }}
+                        {% if laudo.conteudo|length > 100 %}
+                        <span class="text-muted">(…)</span>
+                        {% endif %}
+                    </td>
+                    <td>{{ laudo.categoria }}</td>
+                    <td class="text-center">
+                        <a href="{% url 'laudo_edit' laudo.id %}" class="btn btn-sm btn-warning text-white me-1" title="Editar">
+                            <i class="bi bi-pencil-square"></i>
+                        </a>
+                        <button type="button" class="btn btn-sm btn-danger" data-bs-toggle="modal" data-bs-target="#deleteModal{{ laudo.id }}" title="Excluir">
+                            <i class="bi bi-trash"></i>
+                        </button>
+                    </td>
+                </tr>
+
+                <!-- Modal de Confirmação -->
+                <div class="modal fade" id="deleteModal{{ laudo.id }}" tabindex="-1" aria-labelledby="deleteModalLabel{{ laudo.id }}" aria-hidden="true">
+                <div class="modal-dialog">
+                    <div class="modal-content">
+                    <form method="post" action="{% url 'laudo_delete' laudo.id %}">
+                        {% csrf_token %}
+                        <div class="modal-header bg-danger text-white">
+                        <h5 class="modal-title" id="deleteModalLabel{{ laudo.id }}">Confirmar Exclusão</h5>
+                        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                        </div>
+                        <div class="modal-body">
+                        Tem certeza que deseja excluir o laudo <strong>"{{ laudo.titulo }}"</strong>?
+                        </div>
+                        <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                        <button type="submit" class="btn btn-danger">Excluir</button>
+                        </div>
+                    </form>
+                    </div>
+                </div>
+                </div>
+                {% empty %}
+                <tr>
+                    <td colspan="4" class="text-center text-muted">Nenhum laudo cadastrado.</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+
+        </table>
+    </div>
+</div>
+
+<!-- Bootstrap JS (necessário para modais funcionarem) -->
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+
+{% endblock %}
+
+
+

@@ -1,0 +1,23 @@
+{% extends "account/base.html" %}
+
+{% load i18n %}
+
+{% block head_title %}{% trans "Verificar Seu Endereço de E-mail" %}{% endblock %}
+
+{% block content %}
+<h5>{% trans "Verificar Seu Endereço de E-mail" %}</h5>
+
+{% url 'account_email' as email_url %}
+
+<p>{% blocktrans %}Esta parte do site exige que verifiquemos que
+você é quem afirma ser. Para esse propósito, exigimos que você
+verifique a propriedade do seu endereço de e-mail. {% endblocktrans %}</p>
+
+<p>{% blocktrans %}Enviamos um e-mail para você para
+verificação. Por favor, clique no link dentro desse e-mail. Se você não encontrar o e-mail de verificação na sua caixa de entrada principal, verifique a pasta de spam. Caso contrário,
+entre em contato conosco se não receber o e-mail em alguns minutos.{% endblocktrans %}</p>
+
+<p>{% blocktrans %}<strong>Nota:</strong> você ainda pode <a href="{{ email_url }}">alterar seu endereço de e-mail</a>.{% endblocktrans %}</p>
+
+
+{% endblock %}

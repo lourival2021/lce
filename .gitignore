@@ -1,0 +1,29 @@
+# Ambiente virtual
+venv/
+.env
+
+# Arquivos de compilação Python
+__pycache__/
+*.py[cod]
+*$py.class
+
+# SQLite (caso use em dev)
+*.sqlite3
+
+# Configurações e cache do editor
+.vscode/
+.idea/
+*.swp
+
+# Arquivos de log
+*.log
+
+# Arquivos temporários
+*.bak
+*.tmp
+*.orig
+
+# Diretórios Django
+/media/
+/staticfiles/
+

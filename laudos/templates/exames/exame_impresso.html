@@ -1,0 +1,339 @@
+
+{% load static %}
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <title>Relatório de ECG</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 2rem;
+            color: #333;
+            position: relative;
+        }
+        .header {
+            text-align: center;
+            margin-bottom: 2rem;
+        }
+        .logo {
+            float: left;
+            height: 80px;
+        }
+        .title {
+            font-size: 24px;
+            margin-top: 0;
+            text-align: center;
+        }
+        .patient-info, .ecg-params, .conclusion, .references, .footer {
+            margin-top: 1.5rem;
+        }
+        .section-title {
+            font-weight: bold;
+            border-bottom: 1px solid #ccc;
+            padding-bottom: 0.3rem;
+            font-size: 1.1rem;
+        }
+        .field {
+            margin: 0.5rem 0;
+        }
+        .label {
+            font-weight: bold;
+            display: inline-block;
+            min-width: 100px;
+        }
+        .value {
+            margin-left: 0.5rem;
+        }
+        .field-row {
+            display: flex;
+            justify-content: space-between;
+            margin: 0.5rem 0;
+        }
+        .field-group {
+            display: flex;
+            justify-content: space-between;
+            width: 60%;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 0.5rem;
+        }
+        th, td {
+            border: 1px solid #ccc;
+            padding: 6px 8px;
+            text-align: left;
+        }
+        th {
+            background-color: #f5f5f5;
+        }
+        .normal { color: green; }
+        .alterado { color: red; font-weight: bold; }
+        .nao-calculado { color: gray; font-style: italic; }
+        .footer { 
+            text-align: center; 
+            font-size: 0.75rem; /* Letras pequenas para digital */
+            color: #555;
+            margin-top: 2rem;
+            padding-bottom: 1rem;
+        }
+        .footer p {
+            margin: 0.3rem 0;
+        }
+        .footer a {
+            color: #005566;
+            text-decoration: none;
+        }
+        .footer a:hover {
+            text-decoration: underline;
+            color: #003d4d;
+        }
+        .heart-image-container {
+            position: relative;
+            max-width: 400px;
+            margin: 1rem auto;
+        }
+        .heart-image {
+            max-width: 100%;
+            height: auto;
+            display: block;
+            opacity: 0.8;
+        }
+        .axis-line {
+            position: absolute;
+            width: 2px;
+            height: 100px;
+            background: red;
+            transform-origin: bottom;
+        }
+        .arrow {
+            position: absolute;
+            width: 0;
+            height: 0;
+            border-left: 10px solid transparent;
+            border-right: 10px solid transparent;
+            border-top: 15px solid red;
+            transform-origin: bottom;
+        }
+        .arrow-label {
+            position: absolute;
+            color: red;
+            font-size: 12px;
+            white-space: nowrap;
+        }
+        .anotation {
+            position: absolute;
+            color: rgb(7, 7, 7);
+            font-size: 10px;
+            white-space: nowrap;
+            font-weight: bold; /* Added to make all annotations bold */
+        }
+        .graphic-section {
+            page-break-inside: avoid; /* Impede quebra entre título e imagem */
+            page-break-before: auto; /* Permite quebra antes da seção, se necessário */
+        }
+        @media print {
+            @page {
+                margin: 0.5in 0.5in 1.5in 0.5in; /* Margem maior na parte inferior para o rodapé */
+            }
+            .header { 
+                page-break-inside: avoid; 
+            }
+            body { 
+                margin: 0.5in; 
+            }
+            .heart-image { 
+                max-width: 100%; 
+                height: auto; 
+            }
+            .axis-line, .arrow { 
+                background: black; 
+                border-top-color: black; 
+            }
+            .arrow-label { 
+                color: black; 
+            }
+            .anotation { 
+                color: black; 
+                font-weight: bold; /* Ensure bold in print */
+            }
+            .footer {
+                text-align: center;
+                font-size: 0.65rem; /* Letras pequenas para impressão */
+                color: #000;
+                background: #fff;
+                padding: 0.5rem;
+                border-top: 1px solid #ccc;
+                page-break-inside: avoid;
+                margin-top: 2rem;
+                margin-bottom: 0;
+            }
+            .footer a {
+                color: #000;
+                text-decoration: none;
+            }
+        }
+        @media screen and (max-width: 600px) {
+            .footer {
+                font-size: 0.7rem;
+                padding: 0.5rem;
+            }
+        }
+    </style>
+</head>
+<body>
+<div class="header">
+    <tr>
+        <th scope="row" class="w-25"></th>
+            <td>
+                {% if empresa.logo %}
+                    <img src="{{ empresa.logo.url }}" class="logo" alt="Logo da Empresa">
+                {% else %}
+                    Não informado
+                {% endif %}
+            </td>
+    </tr>
+    <h1 class="title">{{ empresa|default:'HMMC' }}</h1>
+    <h2 class="title">ELETRÔCARDIOGRAMA - HMMC</h2>
+</div>
+
+<div class="patient-info">
+    <div class="section-title"></div>
+    <div class="field"><span class="label">Convênio:</span> <span class="value">{{ empresa|default:'Não informado' }}</span></div>
+    <div class="field"><span class="label">Solicitante:</span> <span class="value">{{ medico|default:'Não informado' }}</span></div>
+    <div class="field"><span class="label">CRM:</span> <span class="value">{{ crm|default:'Não informado' }}</span></div>
+</div>
+
+<div class="patient-info">
+    <div class="section-title">Informações do Paciente</div>
+    <div class="field"><span class="label">Nome:</span> <span class="value">{{ paciente.nome }}</span></div>
+    <div class="field-row">
+        <div class="field-group">
+            <div class="field"><span class="label">Sexo:</span> <span class="value">{{ paciente.sexo|default:'Não informado' }}</span></div>
+            <div class="field"><span class="label">Peso:</span> <span class="value">{{ paciente.peso|default:'95' }} kg</span></div>
+            <div class="field"><span class="label">Altura:</span> <span class="value">{{ paciente.altura|default:'175' }} cm</span></div>
+        </div>
+    </div>
+    <div class="field-row">
+        <div class="field"><span class="label">Data de Nascimento:</span> <span class="value">{{ paciente.data_nascimento|date:"d/m/Y"|default:"03/01/2000" }}</span></div>
+        <div class="field"><span class="label">Data de Exame:</span> <span class="value">{{ exame.data_exame|date:"d/m/Y"|default:"15/06/2025" }}</span></div>
+    </div>
+</div>
+
+<div class="ecg-params">
+    <div class="section-title">Exame: ECG</div>
+    <table>
+        <tr>
+            <th>Parâmetro</th>
+            <th>Valor (Quadrados)</th>
+            <th>Valor Calculado</th>
+            <th>Referência</th>
+            <th>Status</th>
+        </tr>
+        <tr>
+            <td>Frequência Cardíaca</td>
+            <td>{{ exame.fc_quadrados|default:'Não informado' }}</td>
+            <td>{{ ecg_data.fc|default:'Não calculado' }} bpm</td>
+            <td>{{ ecg_data.fc_ref }}</td>
+            <td class="{{ ecg_data.fc_status }}">{{ ecg_data.fc_status|capfirst }}</td>
+        </tr>
+        <tr>
+            <td>Intervalo PR</td>
+            <td>{{ exame.pr_quadrados|default:'Não informado' }}</td>
+            <td>{{ ecg_data.pr|default:'Não calculado' }} ms</td>
+            <td>{{ ecg_data.pr_ref }}</td>
+            <td class="{{ ecg_data.pr_status }}">{{ ecg_data.pr_status|capfirst }}</td>
+        </tr>
+        <tr>
+            <td>Duração QRS</td>
+            <td>{{ exame.qrs_quadrados|default:'Não informado' }}</td>
+            <td>{{ ecg_data.qrs|default:'Não calculado' }} ms</td>
+            <td>{{ ecg_data.qrs_ref }}</td>
+            <td class="{{ ecg_data.qrs_status }}">{{ ecg_data.qrs_status|capfirst }}</td>
+        </tr>
+        <tr>
+            <td>Intervalo QT</td>
+            <td>{{ exame.qt_quadrados|default:'Não informado' }}</td>
+            <td>{{ ecg_data.qt|default:'Não calculado' }} ms</td>
+            <td>{{ ecg_data.qt_ref }}</td>
+            <td class="nao-calculado">—</td>
+        </tr>
+        <tr>
+            <td>Intervalo QTc</td>
+            <td>{{ exame.qt_quadrados|default:'Não informado' }}</td>
+            <td>{{ ecg_data.qtc|default:'Não calculado' }} ms (Método: {{ ecg_data.qtc_method|default:'Não informado' }})</td>
+            <td>{{ ecg_data.qtc_ref }}</td>
+            <td class="{{ ecg_data.qtc_status }}">{{ ecg_data.qtc_status|capfirst }}</td>
+        </tr>
+    </table>
+</div>
+
+<div class="conclusion">
+    <div class="section-title">Laudo</div>
+    <p>{{ exame.laudo|default:'Não informado' }}</p>
+</div>
+
+<div class="graphic-section">
+    <div class="section-title">Representação Gráfica</div>
+    <div class="heart-image-container">
+        <img src="{% static 'ecg/models/heart.png' %}" alt="Coração em Corte" class="heart-image">
+        <!-- Anotações Anatômicas Dinâmicas baseadas no ângulo do eixo -->
+        {% if ecg_data.eixo_cardiaco_angulo|default:0 < -30 %}
+            {% if exame.eixo_cardiaco %}
+                <div class="anotation" style="top: 10%; left: 40%; position: absolute;">Derivação I (Esquerda)</div>
+                <div class="anotation" style="top: 20%; left: 60%; position: absolute;">V5-V6 (Lateral)</div>
+            {% endif %}
+        {% elif ecg_data.eixo_cardiaco_angulo|default:0 > 90 %}
+            {% if exame.eixo_cardiaco %}
+                <div class="anotation" style="bottom: 10%; left: 50%; position: absolute;">Derivação aVF (Inferior)</div>
+                <div class="anotation" style="top: 10%; left: 20%; position: absolute;">V1-V2 (Direita)</div>
+            {% endif %}
+        {% else %}
+            {% if exame.eixo_cardiaco %}
+                <div class="anotation" style="top: 40%; left: 50%; position: absolute;">Eixo Normal</div>
+                <div class="anotation" style="top: 10%; left: 30%; position: absolute;">D1</div>
+                <div class="anotation" style="bottom: 10%; left: 50%; position: absolute;">aVF</div>
+            {% endif %}
+        {% endif %}
+        <!-- Eixo Cardíaco Dinâmico -->
+        {% if exame.eixo_cardiaco and ecg_data.eixo_cardiaco_angulo|default:0 is not None %}
+            <div class="axis-line" style="bottom: 50%; left: 50%; transform: translateX(-50%) rotate({{ ecg_data.eixo_cardiaco_angulo|floatformat:0|safe }}deg); position: absolute; width: 2px; height: 100px; background: red; transform-origin: bottom;"></div>
+            <div class="arrow-label axis-label" style="bottom: 45%; left: 50%; transform: translateX(-50%); position: absolute; color: rgb(7, 7, 7); font-size: 12px; white-space: nowrap;">Eixo: {{ exame.eixo_cardiaco }} ({{ ecg_data.eixo_cardiaco_angulo|floatformat:0 }}°)</div>
+        {% endif %}
+        <!-- Anotações de Parâmetros Dinâmicas -->
+        {% if ecg_data.fc and ecg_data.fc_status == 'alterado' %}
+            <div class="arrow fc-arrow" style="top: 10%; left: 80%; transform: rotate(45deg); position: absolute; width: 0; height: 0; border-left: 10px solid transparent; border-right: 10px solid transparent; border-top: 15px solid red; transform-origin: bottom;"></div>
+            <div class="arrow-label fc-label" style="top: 15%; left: 85%; position: absolute; color: rgb(7, 7, 7); font-size: 12px; white-space: nowrap;">FC: {{ ecg_data.fc }} bpm (aVR)</div>
+        {% endif %}
+        {% if ecg_data.pr and ecg_data.pr_status == 'alterado' %}
+            <div class="arrow pr-arrow" style="bottom: 30%; left: 60%; transform: rotate(-45deg); position: absolute; width: 0; height: 0; border-left: 10px solid transparent; border-right: 10px solid transparent; border-top: 15px solid red; transform-origin: bottom;"></div>
+            <div class="arrow-label pr-label" style="bottom: 35%; left: 65%; position: absolute; color: rgb(7, 7, 7); font-size: 12px; white-space: nowrap;">PR: {{ ecg_data.pr }} ms (V2)</div>
+        {% endif %}
+        {% if ecg_data.qrs and ecg_data.qrs_status == 'alterado' %}
+            <div class="arrow qrs-arrow" style="top: 40%; left: 20%; transform: rotate(90deg); position: absolute; width: 0; height: 0; border-left: 10px solid transparent; border-right: 10px solid transparent; border-top: 15px solid red; transform-origin: bottom;"></div>
+            <div class="arrow-label qrs-label" style="top: 45%; left: 25%; position: absolute; color: rgb(7, 7, 7); font-size: 12px; white-space: nowrap;">QRS: {{ ecg_data.qrs }} ms</div>
+        {% endif %}
+        {% if ecg_data.qtc and ecg_data.qtc_status == 'alterado' %}
+            <div class="arrow qtc-arrow" style="bottom: 10%; left: 40%; transform: rotate(0deg); position: absolute; width: 0; height: 0; border-left: 10px solid transparent; border-right: 10px solid transparent; border-top: 15px solid red; transform-origin: bottom;"></div>
+            <div class="arrow-label qtc-label" style="bottom: 5%; left: 45%; position: absolute; color: rgb(7, 7, 7); font-size: 12px; white-space: nowrap;">QTc: {{ ecg_data.qtc }} ms</div>
+            <div class="anotation" style="bottom: 0%; left: 45%; position: absolute;">Risco: Torsades (investigar)</div>
+        {% endif %}
+    </div>
+</div>
+<div>
+
+</div>
+<div class="footer">
+    <p>Dr. {{ medico|default:'Não informado' }}</p>
+    <p>CPF: {{ cpf|default:'Não informado' }} | CRM: {{ crm|default:'Não informado' }}</p>
+    <br>
+    <br>
+    <br>
+    <p><strong>{{ empresa|default:'Não informado'}}</strong></p>
+    <p><a href="https://www.lce.com.br" target="_blank" style="color: #005566; text-decoration: none;">www.lce.com.br</a> | Email: <a href="mailto:contato@lce.com.br" style="color: #005566; text-decoration: none;">contato@lce.com.br</a></p>
+    <p>{{ empresa.rua|default:'Rua não informada' }}, Nº: {{ empresa.numero|default:'S/N' }}, Bairro: {{ empresa.bairro|default:'Bairro não informado' }}, Cidade: {{ empresa.cidade|default:'Cidade não informada' }}/{{ empresa.estado|default:'UF' }}, Cep: {{ empresa.cep|default:'Não informado' }}</p>
+    <p>Relatório gerado em {{ exame.data_exame|date:"d/m/Y"|default:'Não informado' }}</p>
+</div>
+</body>
+</html>

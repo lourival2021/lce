@@ -1,0 +1,27 @@
+# Ignorar ambiente virtual
+venv/
+
+# Git
+.git
+.gitignore
+
+# Arquivos sensíveis
+.env
+
+# Cache do Python
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+
+# Cache e configurações locais
+*.swp
+*.swo
+*.bak
+*.tmp
+*.log
+*.sqlite3
+
+# Configurações de editor
+.vscode/
+.idea/

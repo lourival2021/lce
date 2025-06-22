@@ -1,0 +1,162 @@
+{% extends "account/base.html" %}
+{% load crispy_forms_tags %}
+{% load i18n %}
+
+{% block head_title %}{% trans "Cadastrar" %}{% endblock %}
+
+{% block content %}
+
+<!--<h4>{% trans "Cadastrar" %}</h4>-->
+
+<p>{% blocktrans %}Já tem uma conta? Então, por favor, <a href="{{ login_url }}">entre</a>.{% endblocktrans %}</p>
+
+<form class="signup" id="signup_form" method="post" action="{% url 'account_signup' %}">
+  {% csrf_token %}
+  {{ form|crispy }}
+  {% if redirect_field_value %}
+  <input type="hidden" name="{{ redirect_field_name }}" value="{{ redirect_field_value }}" />
+  {% endif %}
+
+  <button class="primaryAction" type="submit">{% trans "Cadastrar" %}</button>
+</form>
+
+<style>
+    /* Estilizando o formulário de signup */
+    .signup {
+        display: flex;
+        flex-direction: column;
+        gap: 15px; /* Espaçamento entre os elementos */
+        background: #ffffff;
+        padding: 20px;
+        border-radius: 10px;
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+    }
+
+    /* Estilizando os campos do formulário (renderizados pelo crispy forms) */
+    .signup .form-group {
+        margin-bottom: 0; /* Removendo margem padrão do crispy para usar o gap do flex */
+        position: relative; /* Para posicionar os ícones */
+    }
+
+    .signup label {
+        font-size: 14px;
+        font-weight: 500;
+        color: #333;
+        margin-bottom: 5px;
+        display: block;
+    }
+
+    /* Estilizando os campos de entrada */
+    .signup input[type="text"],
+    .signup input[type="email"],
+    .signup input[type="password"] {
+        width: 100%;
+        padding: 12px 15px 12px 40px; /* Espaço à esquerda para o ícone */
+        border: 1px solid #ddd;
+        border-radius: 5px; /* Bordas arredondadas */
+        font-size: 14px;
+        color: #333;
+        background: #e8f0fe; /* Fundo claro, como na imagem */
+        transition: border-color 0.3s ease;
+    }
+
+    /* Adicionando ícones aos campos */
+    .signup .form-group {
+        position: relative;
+    }
+
+    .signup .form-group input[name="email"]::before,
+    .signup .form-group input[name="password"]::before,
+    .signup .form-group input[name="password2"]::before {
+        content: '';
+        position: absolute;
+        left: 10px;
+        top: 50%;
+        transform: translateY(-50%);
+        width: 20px;
+        height: 20px;
+        background-repeat: no-repeat;
+        background-position: center;
+    }
+
+    /* Ícone de e-mail */
+    .signup .form-group input[name="email"]::before {
+        background-image: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" fill="gray" viewBox="0 0 24 24"><path d="M20 4H4c-1.1 0-1.99.9-1.99 2L2 18c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 4l-8 5-8-5V6l8 5 8-5v2z"/></svg>');
+    }
+
+    /* Ícone de senha */
+    .signup .form-group input[name="password"]::before,
+    .signup .form-group input[name="password2"]::before {
+        background-image: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" fill="gray" viewBox="0 0 24 24"><path d="M12 2C8.13 2 5 5.13 5 9v3H4c-.55 0-1 .45-1 1v7c0 .55.45 1 1 1h16c.55 0 1-.45 1-1v-7c0-.55-.45-1-1-1h-1V9c0-3.87-3.13-7-7-7zm0 2c2.76 0 5 2.24 5 5v3H7V9c0-2.76 2.24-5 5-5zm0 10c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2z"/></svg>');
+    }
+
+    /* Efeito de foco nos campos */
+    .signup input[type="text"]:focus,
+    .signup input[type="email"]:focus,
+    .signup input[type="password"]:focus {
+        border-color: #f0c14b; /* Borda amarela, como na imagem */
+        outline: none;
+        background: #ffffff; /* Fundo branco ao focar */
+        border-right: 4px solid #f0c14b; /* Borda amarela à direita */
+    }
+
+    /* Estilizando o botão de signup */
+    .primaryAction {
+        background: linear-gradient(45deg, #286aa7 0%, #286aa7 100%); /* Gradiente verde elegante */
+        color: white;
+        border: none;
+        padding: 12px 20px;
+        border-radius: 25px; /* Bordas arredondadas */
+        font-size: 16px;
+        font-weight: 600;
+        width: 100%;
+        cursor: pointer;
+        box-shadow: 0 3px 6px rgba(0, 0, 0, 0.2); /* Sombra sutil */
+        transition: transform 0.1s ease, box-shadow 0.3s ease, background 0.3s ease;
+        position: relative;
+        overflow: hidden;
+        display: inline-block;
+        margin-top: 10px;
+    }
+
+    .primaryAction:hover {
+        background: linear-gradient(45deg, #212888 0%, #212888 100%); /* Gradiente mais escuro no hover */
+        box-shadow: 0 5px 10px rgba(0, 0, 0, 0.3); /* Sombra mais intensa */
+        transform: translateY(-2px); /* Efeito de levantamento */
+    }
+
+    .primaryAction:active {
+        transform: translateY(1px); /* Efeito de clique */
+        box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
+    }
+
+    .primaryAction::before {
+        content: '';
+        position: absolute;
+        top: 0;
+        left: -100%;
+        width: 100%;
+        height: 100%;
+        background: linear-gradient(
+            90deg,
+            transparent,
+            rgba(255, 255, 255, 0.2),
+            transparent
+        );
+        transition: left 0.5s ease;
+    }
+
+    .primaryAction:hover::before {
+        left: 100%; /* Efeito de brilho passando pelo botão */
+    }
+    /* Estilizando apenas os labels de E-mail, Nome de usuário e Senha */
+    .signup .form-group label[for="id_email"],
+    .signup .form-group label[for="id_username"],
+    .signup .form-group label[for="id_password1"],
+    .signup .form-group label[for="id_password2"] {
+        font-weight: bold; /* Negrito */
+        color: #014c9b; /* Azul */
+    }
+</style>
+
+{% endblock %}

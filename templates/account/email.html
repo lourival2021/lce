@@ -1,0 +1,95 @@
+<!-- templates/account/email.html -->
+{% extends "base.html" %}
+{% load i18n crispy_forms_tags %}
+
+{% block content %}
+    <div class="container">
+        <div class="card shadow mb-4">
+            <div class="card-header py-3">
+                <h6 class="m-0 font-weight-bold text-primary">{% trans "GERENCIAR E-MAIL" %}</h6>
+            </div>
+            <div class="card-body px-4">
+                <p class="lead">
+                    {% trans "Aqui você pode gerenciar os e-mails associados à sua conta. Após qualquer alteração, você será deslogado e precisará fazer login novamente." %}
+                </p>
+
+                {% if messages %}
+                    <div class="alert alert-info">
+                        {% for message in messages %}
+                            {{ message }}
+                        {% endfor %}
+                    </div>
+                {% endif %}
+
+                {% if emailaddresses %}
+                    <h4 class="mt-4">{% trans "E-mails Cadastrados" %}</h4>
+                    <p>{% trans "Os seguintes endereços de e-mail estão associados à sua conta:" %}</p>
+                    <form method="post" class="email_list">
+                        {% csrf_token %}
+                        <ul class="list-group mb-3">
+                            {% for emailaddress in emailaddresses %}
+                                <li class="list-group-item d-flex justify-content-between align-items-center">
+                                    <div>
+                                        <input 
+                                            type="radio" 
+                                            name="email" 
+                                            value="{{ emailaddress.email }}" 
+                                            id="email_radio_{{ forloop.counter }}"
+                                            {% if emailaddress.primary or emailaddresses|length == 1 %}checked{% endif %}
+                                        >
+                                        <label for="email_radio_{{ forloop.counter }}" class="ml-2 mb-0 {% if emailaddress.primary %}font-weight-bold{% endif %}">
+                                            {{ emailaddress.email }}
+                                            {% if emailaddress.verified %}
+                                                <span class="badge badge-success ml-2">{% trans "Verificado" %}</span>
+                                            {% else %}
+                                                <span class="badge badge-warning ml-2">{% trans "Não Verificado" %}</span>
+                                            {% endif %}
+                                            {% if emailaddress.primary %}
+                                                <span class="badge badge-primary ml-2">{% trans "Primário" %}</span>
+                                            {% endif %}
+                                        </label>
+                                    </div>
+                                    <div>
+                                        {% if not emailaddress.primary %}
+                                            <button type="submit" name="action_primary" class="btn btn-link btn-sm">{% trans "Tornar Primário" %}</button>
+                                        {% endif %}
+                                        <button type="submit" name="action_remove" class="btn btn-danger btn-sm remove-email">{% trans "Remover" %}</button>
+                                    </div>
+                                </li>
+                            {% endfor %}
+                        </ul>
+                        <button type="submit" name="action_send" class="btn btn-secondary">{% trans "Reenviar Verificação" %}</button>
+                    </form>
+                {% else %}
+                    <div class="alert alert-warning">
+                        {% trans "Nenhum e-mail está associado à sua conta ainda." %}
+                    </div>
+                {% endif %}
+
+                {% if can_add_email %}
+                    <h4 class="mt-4">{% trans "Adicionar Novo E-mail" %}</h4>
+                    <form method="post" class="add_email">
+                        {% csrf_token %}
+                        {{ form|crispy }}
+                        <button type="submit" name="action_add" class="btn btn-primary">{% trans "Adicionar E-mail" %}</button>
+                    </form>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+{% endblock %}
+
+{% block extra_body %}
+    <script type="text/javascript">
+        (function() {
+            var message = "{% trans 'Você realmente deseja remover este endereço de e-mail?' %}";
+            document.querySelectorAll('.remove-email').forEach(function(button) {
+                button.addEventListener('click', function(e) {
+                    if (!confirm(message)) {
+                        e.preventDefault();
+                    }
+                });
+            });
+        })();
+    </script>
+{% endblock %}

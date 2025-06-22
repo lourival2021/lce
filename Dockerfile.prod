@@ -1,0 +1,35 @@
+# Imagem base otimizada
+FROM python:3.10.14-slim-bookworm
+
+# Diretório de trabalho
+WORKDIR /app
+
+# Atualizar sistema e instalar dependências
+RUN apt-get update && apt-get upgrade -y && apt-get install -y \
+    gcc \
+    default-libmysqlclient-dev \
+    pkg-config \
+    libjpeg-dev \
+    zlib1g-dev \
+    netcat-openbsd \
+    && rm -rf /var/lib/apt/lists/*
+
+# Instalar dependências do projeto
+COPY requirements.txt .
+RUN pip install --no-cache-dir -r requirements.txt
+
+# Copiar projeto para dentro do container
+COPY . .
+
+# Copiar o script de entrada
+COPY entrypoint.sh /entrypoint.sh
+RUN chmod +x /entrypoint.sh
+
+# Configuração de log em tempo real
+ENV PYTHONUNBUFFERED=1
+
+# Expor a porta usada pelo Gunicorn
+EXPOSE 8000
+
+# Comando padrão para produção
+CMD ["/entrypoint.sh"]

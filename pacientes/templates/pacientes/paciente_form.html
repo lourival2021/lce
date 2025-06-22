@@ -1,0 +1,136 @@
+{% extends 'base.html' %}
+{% block content %}
+{% load crispy_forms_tags %}
+
+{% if messages %}
+<div class="mt-3">
+    {% for message in messages %}
+    <div class="alert alert-{{ message.tags }} alert-dismissible fade show" role="alert">
+        {{ message }}
+        <button type="button" class="close" data-dismiss="alert" aria-label="Close">
+            <span aria-hidden="true">×</span>
+        </button>
+    </div>
+    {% endfor %}
+</div>
+{% endif %}
+
+<div class="container mt-4">
+    <form method="post">
+        {% csrf_token %}
+
+        <h4>Dados do Paciente</h4>
+        
+        <!-- Linha 1: Nome -->
+        <div class="form-row">
+            <div class="form-group col-md-12">
+                {{ paciente_form.nome.label_tag }}
+                {{ paciente_form.nome }}
+            </div>
+        </div>
+
+        <!-- Linha 2: Telefone, Email, CPF -->
+        <div class="form-row">
+            <div class="form-group col-md-4">
+                {{ paciente_form.telefone.label_tag }}
+                {{ paciente_form.telefone }}
+            </div>
+            <div class="form-group col-md-4">
+                {{ paciente_form.email.label_tag }}
+                {{ paciente_form.email }}
+            </div>
+            <div class="form-group col-md-4">
+                {{ paciente_form.cpf.label_tag }}
+                {{ paciente_form.cpf }}
+            </div>
+        </div>
+
+        <!-- Linha 3: Data Nascimento, Sexo, Convênio, Número Carteira -->
+        <div class="form-row">
+            <div class="form-group col-md-3">
+                {{ paciente_form.data_nascimento.label_tag }}
+                {{ paciente_form.data_nascimento }}
+            </div>
+            <div class="form-group col-md-3">
+                {{ paciente_form.sexo.label_tag }}
+                {{ paciente_form.sexo }}
+            </div>
+            <div class="form-group col-md-3">
+                {{ paciente_form.convenio.label_tag }}
+                {{ paciente_form.convenio }}
+            </div>
+            <div class="form-group col-md-3">
+                {{ paciente_form.numero_carteira.label_tag }}
+                {{ paciente_form.numero_carteira }}
+            </div>
+        </div>
+
+        <!-- Linha 4: Peso, Altura -->
+        <div class="form-row">
+            <div class="form-group col-md-6">
+                {{ paciente_form.peso.label_tag }}
+                {{ paciente_form.peso }}
+            </div>
+            <div class="form-group col-md-6">
+                {{ paciente_form.altura.label_tag }}
+                {{ paciente_form.altura }}
+            </div>
+        </div>
+        <div class="form-row">
+            {{ paciente_form.historico_medico|as_crispy_field }}
+        </div>
+
+        <hr>
+        <h4>Endereço</h4>
+
+        <!-- Endereço: Rua, Número, Bairro, Cidade, Estado, CEP, Complemento -->
+        <div class="form-row">
+            <div class="form-group col-md-8">
+                {{ endereco_form.rua.label_tag }}
+                {{ endereco_form.rua }}
+            </div>
+            <div class="form-group col-md-4">
+                {{ endereco_form.numero.label_tag }}
+                {{ endereco_form.numero }}
+            </div>
+        </div>
+
+        <div class="form-row">
+            <div class="form-group col-md-4">
+                {{ endereco_form.bairro.label_tag }}
+                {{ endereco_form.bairro }}
+            </div>
+            <div class="form-group col-md-4">
+                {{ endereco_form.cidade.label_tag }}
+                {{ endereco_form.cidade }}
+            </div>
+            <div class="form-group col-md-4">
+                {{ endereco_form.estado.label_tag }}
+                {{ endereco_form.estado }}
+            </div>
+        </div>
+
+        <div class="form-row">
+            <div class="form-group col-md-6">
+                {{ endereco_form.cep.label_tag }}
+                {{ endereco_form.cep }}
+            </div>
+            <div class="form-group col-md-6">
+                {{ endereco_form.complemento.label_tag }}
+                {{ endereco_form.complemento }}
+            </div>
+        </div>
+
+        <div class="mt-3">
+            <button type="submit" class="btn btn-primary">Salvar</button>
+            <a href="{% url 'paciente_list' %}" class="btn btn-secondary">Cancelar</a>
+        </div>
+    </form>
+</div>
+
+<!-- Bootstrap JS e dependências -->
+<script src="https://code.jquery.com/jquery-3.5.1.slim.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@popperjs/core@2.9.2/dist/umd/popper.min.js"></script>
+<script src="https://stackpath.bootstrapcdn.com/bootstrap/4.5.2/js/bootstrap.min.js"></script>
+{% endblock %}
+``

@@ -1,0 +1,43 @@
+version: '3.8'
+
+services:
+  web:
+    build:
+      context: .
+      dockerfile: Dockerfile.prod
+    expose:
+      - "8000"  # OK, pois NGINX fará o proxy reverso
+    env_file:
+      - .env  # OK
+    depends_on:
+      - db
+    command: sh -c "./wait-for-mysql.sh && python manage.py migrate && gunicorn --bind 0.0.0.0:8000 lce.wsgi:application"
+    volumes:
+      - static_volume:/app/static
+      - media_volume:/app/media
+
+  db:
+    image: mysql:8.0
+    environment:
+      MYSQL_DATABASE: lce
+      MYSQL_ROOT_PASSWORD: admin@123  # ⚠️ Evite senhas fracas em produção!
+    volumes:
+      - mysql_data:/var/lib/mysql
+    ports:
+      - "3307:3306"
+
+  nginx:
+    image: nginx:latest
+    ports:
+      - "80:80"
+    volumes:
+      - ./nginx.conf:/etc/nginx/conf.d/default.conf
+      - static_volume:/app/static
+      - media_volume:/app/media
+    depends_on:
+      - web
+
+volumes:
+  mysql_data:
+  static_volume:
+  media_volume:
