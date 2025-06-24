@@ -1,20 +1,21 @@
-# Ignorar ambiente virtual
+# Testes e ambiente virtual
+testes/
 venv/
 
-# Git
+# Git e configs
 .git
-.gitignore
+# .gitignore ← Remover da lista
 
 # Arquivos sensíveis
 .env
 
-# Cache do Python
+# Python cache
 __pycache__/
 *.pyc
 *.pyo
 *.pyd
 
-# Cache e configurações locais
+# Cache e configs locais
 *.swp
 *.swo
 *.bak
@@ -22,6 +23,6 @@ __pycache__/
 *.log
 *.sqlite3
 
-# Configurações de editor
+# Editor
 .vscode/
 .idea/

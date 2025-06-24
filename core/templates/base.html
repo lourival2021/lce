@@ -6,7 +6,7 @@
   {% include 'head.html' %}
   <title>LCE - Laudo Cardiológico Especializado</title>
   <style>
-    /* Preserve AdminLTE base styles with adjustments */
+    /* Estilos CSS mantidos (não alterados) */
     .main-sidebar {
       background-color: #ffffff;
       border-right: 1px solid #e0e0e0;
@@ -18,15 +18,20 @@
       padding: 10px 15px;
       display: flex;
       align-items: center;
+      background-color: #f5f7fa; /* Fundo sutil para destacar */
+      transition: background-color 0.3s ease;
     }
+    .brand-link:hover {
+      background-color: #e0e4ea; /* Efeito ao passar o mouse }
     .brand-link img {
       width: 30px;
       margin-right: 10px;
     }
     .brand-link .brand-text {
       color: #d32f2f;
-      font-size: 1.5em;
-      font-weight: 500;
+      font-size: 1.8em; /* Aumenta o tamanho da fonte */
+      font-weight: 700; /* Negrito */
+      letter-spacing: 1px; /* Pequeno espaçamento para elegância */
     }
     .user-panel {
       padding: 10px;
@@ -221,7 +226,7 @@
         <div class="modal-body">Selecione "Sair" abaixo se estiver pronto para encerrar sua sessão atual.</div>
         <div class="modal-footer">
           <button class="btn btn-secondary" type="button" data-dismiss="modal">Cancel</button>
-          <a class="btn btn-primary" href="">Sair</a>
+          <a class="btn btn-primary" href="{% url 'account_logout' %}">Sair</a>
         </div>
       </div>
     </div>
@@ -232,13 +237,11 @@
     <!-- Brand Logo -->
     <a href="{% url 'dashboard' %}" class="brand-link">
       <img src="{% static 'dist/img/logo_lce.png' %}" alt="LCE Logo" class="brand-image img-circle elevation-3" style="opacity: .8">
-      <span class="brand-text font-weight-light">LCE</span>
+      <span class="brand-text font-weight-light"><strong>LCE</strong></span>
     </a>
 
     <!-- Sidebar -->
     <div class="sidebar">
-      <!-- Sidebar user panel -->
-      
       <!-- Sidebar Menu -->
       <nav class="mt-2">
         <ul class="nav nav-pills nav-sidebar flex-column" data-widget="treeview" role="menu" data-accordion="false">
@@ -256,13 +259,26 @@
           </li>
           <li class="nav-item">
             <a href="{% url 'paciente_list' %}" class="nav-link">
-              <i class="fas fa-users nav-icon"></i>
+              <i class="fas fa-user nav-icon"></i>
               <p>Pacientes</p>
             </a>
           </li>
+          <li class="nav-item">
+            <a href="{% url 'especialidade_list' %}" class="nav-link">
+              <i class="fas fa-stethoscope nav-icon"></i>
+              <p>Especialidades</p>
+            </a>
+          </li>
+          <li class="nav-item">
+            <a href="{% url 'convenio_list' %}" class="nav-link">
+              <i class="fas fa-handshake nav-icon"></i>
+              <p>Convênios</p>
+            </a>
+          </li>
+          
           <li class="nav-item has-treeview">
             <a href="#" class="nav-link">
-              <i class="fas fa-stethoscope nav-icon"></i>
+              <i class="fas fa-file-medical nav-icon"></i>
               <p>Laudos<i class="right fas fa-angle-left"></i></p>
             </a>
             <ul class="nav nav-treeview">
@@ -274,16 +290,17 @@
               </li>
               <li class="nav-item">
                 <a href="{% url 'ecgautomatico_list' %}" class="nav-link">
-                  <i class="fas fa-file-medical nav-icon"></i>
+                  <i class="fas fa-robot nav-icon"></i>
                   <p>ECG Automático</p>
                 </a>
               </li>
             </ul>
           </li>
+          
           <li class="nav-item has-treeview">
             <a href="#" class="nav-link">
               <i class="fas fa-cogs nav-icon"></i>
-              <p>Administrar Empresa<i class="right fas fa-angle-left"></i></p>
+              <p>Configurações<i class="right fas fa-angle-left"></i></p>
             </a>
             <ul class="nav nav-treeview">
               <li class="nav-item">
@@ -294,7 +311,7 @@
               </li>
               <li class="nav-item">
                 <a href="{% url 'account_email' %}" class="nav-link">
-                  <i class="fas fa-envelope nav-icon"></i>
+                  <i class="fas fa-user-cog nav-icon"></i>
                   <p>Contas</p>
                 </a>
               </li>
