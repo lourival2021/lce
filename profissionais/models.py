@@ -1,10 +1,12 @@
 from django.db import models
 from django.contrib.auth.models import User
 from core.models import Pessoa
+import uuid
 
 
 # Funcionário (pessoa física com cargo)
 class Funcionario(Pessoa):
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     cpf = models.CharField(max_length=14)
     cargo = models.CharField(max_length=50)
     usuario = models.ForeignKey(User, on_delete=models.CASCADE)
@@ -17,6 +19,7 @@ class Funcionario(Pessoa):
 
 
 class Medico(Pessoa):
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     cpf = models.CharField(max_length=14, unique=True)
     crm = models.CharField(max_length=20, unique=True)
     especialidade = models.ForeignKey(

@@ -41,6 +41,9 @@
             <div class="form-group col-md-4">
                 {{ medico_form.cpf.label_tag }}
                 {{ medico_form.cpf }}
+                {% if medico_form.cpf.errors %}
+                    <div class="text-danger">{{ medico_form.cpf.errors }}</div>
+                {% endif %}
             </div>
         </div>
 
@@ -53,6 +56,9 @@
             <div class="form-group col-md-3">
                 {{ medico_form.crm.label_tag }}
                 {{ medico_form.crm }}
+                {% if medico_form.crm.errors %}
+                    <div class="text-danger">{{ medico_form.crm.errors }}</div>
+                {% endif %}
             </div>
         </div>
 

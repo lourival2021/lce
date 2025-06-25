@@ -26,9 +26,11 @@
             <div class="form-group col-md-12">
                 {{ convenio_form.nome.label_tag }}
                 {{ convenio_form.nome }}
+                {% if convenio_form.nome.errors %}
+                    <div class="text-danger">{{ convenio_form.nome.errors }}</div>
+                {% endif %}
             </div>
         </div>
-
         <!-- Linha 2: Telefone, Email, CPF -->
         <div class="form-row">
             <div class="form-group col-md-4">
@@ -42,6 +44,9 @@
             <div class="form-group col-md-4">
                 {{ convenio_form.cnpj.label_tag }}
                 {{ convenio_form.cnpj }}
+                {% if convenio_form.cnpj.errors %}
+                    <div class="text-danger">{{ convenio_form.cnpj.errors }}</div>
+                {% endif %}
             </div>
         </div>
         

@@ -1,11 +1,9 @@
-version: '3.8'
-
 services:
   db:
     image: mysql:8.0
     environment:
-      MYSQL_DATABASE: lce
-      MYSQL_ROOT_PASSWORD: admin@123
+      MYSQL_DATABASE: ${MYSQL_DATABASE}
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD}
     volumes:
       - mysql_data:/var/lib/mysql
     ports:

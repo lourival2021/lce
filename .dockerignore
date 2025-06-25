@@ -8,6 +8,7 @@ venv/
 
 # Arquivos sensíveis
 .env
+.env_file
 
 # Python cache
 __pycache__/

@@ -1,5 +1,6 @@
 from django.db import models
 from django.contrib.auth.models import User
+import uuid
 
 
 ESTADOS_BR = [
@@ -62,7 +63,8 @@ class Pessoa(models.Model):
 
 
 class Especialidade(models.Model):
-    nome = models.CharField(max_length=100)
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    nome = models.CharField(max_length=100, unique=True)
     usuario = models.ForeignKey(User, on_delete=models.CASCADE)
 
     def __str__(self):
@@ -73,8 +75,9 @@ class Especialidade(models.Model):
 
 
 class Convenio(models.Model):
-    nome = models.CharField(max_length=100)
-    cnpj = models.CharField(max_length=18)
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    nome = models.CharField(max_length=100, unique=True)
+    cnpj = models.CharField(max_length=18, unique=True)
     telefone = models.CharField(max_length=20)
     email = models.EmailField()
     endereco = models.OneToOneField(

@@ -42,6 +42,9 @@
             <div class="form-group col-md-4">
                 {{ paciente_form.cpf.label_tag }}
                 {{ paciente_form.cpf }}
+                {% if paciente_form.cpf.errors %}
+                    <div class="text-danger">{{ paciente_form.cpf.errors }}</div>
+                {% endif %}
             </div>
         </div>
 
@@ -62,6 +65,9 @@
             <div class="form-group col-md-3">
                 {{ paciente_form.numero_carteira.label_tag }}
                 {{ paciente_form.numero_carteira }}
+                {% if paciente_form.numero_carteira.errors %}
+                    <div class="text-danger">{{ paciente_form.numero_carteira.errors }}</div>
+                {% endif %}
             </div>
         </div>
 

@@ -32,7 +32,7 @@
                     </td>
                     <td>{{ laudo.categoria }}</td>
                     <td class="text-center">
-                        <a href="{% url 'laudo_edit' laudo.id %}" class="btn btn-sm btn-warning text-white me-1" title="Editar">
+                        <a href="{% url 'ecgautomatico_edit' laudo.id %}" class="btn btn-sm btn-warning text-white me-1" title="Editar">
                             <i class="bi bi-pencil-square"></i>
                         </a>
                         <button type="button" class="btn btn-sm btn-danger" data-bs-toggle="modal" data-bs-target="#deleteModal{{ laudo.id }}" title="Excluir">
@@ -45,7 +45,7 @@
                 <div class="modal fade" id="deleteModal{{ laudo.id }}" tabindex="-1" aria-labelledby="deleteModalLabel{{ laudo.id }}" aria-hidden="true">
                 <div class="modal-dialog">
                     <div class="modal-content">
-                    <form method="post" action="{% url 'laudo_delete' laudo.id %}">
+                    <form method="post" action="{% url 'ecgautomatico_delete' laudo.id %}">
                         {% csrf_token %}
                         <div class="modal-header bg-danger text-white">
                         <h5 class="modal-title" id="deleteModalLabel{{ laudo.id }}">Confirmar Exclusão</h5>

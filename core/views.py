@@ -140,9 +140,9 @@ def especialidade_form(request):
     return render(request, 'core/especialidade_form.html', {'form': form,'especialidades': especialidades})
 
 @login_required
-def especialidade_edit(request, pk):
+def especialidade_edit(request, id):
     # Busca o laudo específico com base no pk
-    especialidade = get_object_or_404(Especialidade, pk=pk)
+    especialidade = get_object_or_404(Especialidade, pk=id)
 
     if request.method == 'POST':
         form = EspecialidadeForm(request.POST, instance=especialidade)  

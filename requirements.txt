@@ -12,3 +12,10 @@ python-decouple==3.8
 python-dotenv==1.1.0
 sqlparse==0.5.3
 typing_extensions==4.14.0
+
+#ATENÇÃO SE FIZER ATUALIZAÇÃO DO REQUERIMENTS ADICIOAR O gunicorn>=21.2.0 E whitenoise>=6.6.0
+
+gunicorn>=21.2.0
+whitenoise>=6.6.0
+
+

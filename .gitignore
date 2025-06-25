@@ -4,6 +4,7 @@ testes/
 # Ambiente virtual
 venv/
 .env
+.env_file
 
 # Arquivos de compilação Python
 __pycache__/

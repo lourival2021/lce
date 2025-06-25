@@ -3,9 +3,11 @@ import math
 from django.contrib.auth.models import User
 from django.utils import timezone
 from django.core.validators import MinValueValidator, MaxValueValidator
+import uuid
 
 
 class ECG(models.Model):
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     paciente = models.ForeignKey('pacientes.Paciente', on_delete=models.CASCADE)
     medico = models.ForeignKey('profissionais.Medico', on_delete=models.CASCADE)
     usuario = models.ForeignKey('auth.User', on_delete=models.CASCADE)
@@ -37,7 +39,13 @@ class ECG(models.Model):
     i_amplitude_mV = models.FloatField('Amplitude Derivação I (mV)', null=True, blank=True, help_text="Amplitude da onda QRS na derivação I em mV")
     avf_amplitude_mV = models.FloatField('Amplitude Derivação aVF (mV)', null=True, blank=True, help_text="Amplitude da onda QRS na derivação aVF em mV")
 
-    def calcular(self):
+    def calcular(self, update_laudo=True):
+        """
+        Calcula os campos automáticos e, opcionalmente, o laudo automático.
+        
+        Args:
+            update_laudo (bool): Se True, atualiza o campo laudo; se False, preserva o laudo existente.
+        """
         self.fc = None
         self.pr = None
         self.qrs = None
@@ -67,15 +75,13 @@ class ECG(models.Model):
             elif method == 'hodges':
                 self.qtc = self.qt + 1.75 * (self.fc - 60)
 
-        # Prioriza o valor manual de eixo_cardiaco_angulo, calcula apenas se não fornecido
         if self.eixo_cardiaco_angulo is None:
             if self.i_amplitude_mV is not None and self.avf_amplitude_mV is not None:
                 i_amplitude = self.i_amplitude_mV
                 avf_amplitude = self.avf_amplitude_mV
                 if abs(i_amplitude) + abs(avf_amplitude) > 0:
                     angulo = math.atan2(avf_amplitude, i_amplitude) * (180 / math.pi)
-                    # Ajuste para o referencial anatômico (0° para baixo, 90° para esquerda)
-                    angulo = 90 - angulo  # Rotaciona 90° no sentido anti-horário
+                    angulo = 90 - angulo
                     self.eixo_cardiaco_angulo = angulo
                     if self.eixo_cardiaco_angulo > 180:
                         self.eixo_cardiaco_angulo -= 360
@@ -98,26 +104,27 @@ class ECG(models.Model):
         else:
             self.eixo_cardiaco = None
 
-        ref_ranges = self.get_reference_ranges()
-        laudo_parts = []
-        if self.ritmo:
-            laudo_parts.append(f"Ritmo: {self.ritmo}")
-        if self.fc is not None:
-            status_fc = self.get_status(self.fc, ref_ranges['fc_ref'])
-            laudo_parts.append(f"Frequência cardíaca {status_fc} ({self.fc:.0f} bpm)")
-        if self.pr is not None:
-            status_pr = self.get_status(self.pr, ref_ranges['pr_ref'])
-            laudo_parts.append(f"Intervalo PR: {self.pr:.0f} ms ({status_pr})")
-        if self.qrs is not None:
-            status_qrs = self.get_status(self.qrs, ref_ranges['qrs_ref'])
-            laudo_parts.append(f"Intervalo QRS: {self.qrs:.0f} ms ({status_qrs})")
-        if self.qtc is not None:
-            status_qtc = self.get_status(self.qtc, ref_ranges['qtc_ref'])
-            laudo_parts.append(f"Intervalo QTc: {self.qtc:.0f} ms (método: {self.qtc_method}, {status_qtc})")
-        if self.eixo_cardiaco_angulo is not None:
-            laudo_parts.append(f"Eixo cardíaco: {self.eixo_cardiaco} ({self.eixo_cardiaco_angulo:.0f}°)")
-        laudo_parts.append("Sem evidências de isquemia ou arritmia. Correlacionar com quadro clínico.")
-        self.laudo = ". ".join(laudo_parts)
+        if update_laudo and not self.laudo.strip():
+            ref_ranges = self.get_reference_ranges()
+            laudo_parts = []
+            if self.ritmo:
+                laudo_parts.append(f"Ritmo: {self.ritmo}")
+            if self.fc is not None:
+                status_fc = self.get_status(self.fc, ref_ranges['fc_ref'])
+                laudo_parts.append(f"Frequência cardíaca {status_fc} ({self.fc:.0f} bpm)")
+            if self.pr is not None:
+                status_pr = self.get_status(self.pr, ref_ranges['pr_ref'])
+                laudo_parts.append(f"Intervalo PR: {self.pr:.0f} ms ({status_pr})")
+            if self.qrs is not None:
+                status_qrs = self.get_status(self.qrs, ref_ranges['qrs_ref'])
+                laudo_parts.append(f"Intervalo QRS: {self.qrs:.0f} ms ({status_qrs})")
+            if self.qtc is not None:
+                status_qtc = self.get_status(self.qtc, ref_ranges['qtc_ref'])
+                laudo_parts.append(f"Intervalo QTc: {self.qtc:.0f} ms (método: {self.qtc_method}, {status_qtc})")
+            if self.eixo_cardiaco_angulo is not None:
+                laudo_parts.append(f"Eixo cardíaco: {self.eixo_cardiaco} ({self.eixo_cardiaco_angulo:.0f}°)")
+            laudo_parts.append("Sem evidências de isquemia ou arritmia. Correlacionar com quadro clínico.")
+            self.laudo = ". ".join(laudo_parts)
 
     def get_reference_ranges(self):
         idade = None
@@ -130,7 +137,6 @@ class ECG(models.Model):
         if self.paciente and hasattr(self.paciente, 'sexo'):
             sexo = self.paciente.sexo.upper()
 
-        # Valores padrão (adulto)
         fc_ref = (60, 100)
         pr_ref = (120, 200)
         qrs_ref = (70, 100)
@@ -143,7 +149,6 @@ class ECG(models.Model):
             elif 12 <= idade < 18:
                 fc_ref = (60, 100)
                 qtc_max = 460
-            # adultos já estão cobertos por padrão acima
 
         return {
             'fc_ref': fc_ref,
@@ -166,16 +171,25 @@ class ECG(models.Model):
     def __str__(self):
         return f"ECG - {self.paciente} - {self.data_exame}"
 
-    def save(self, *args, **kwargs):
-        if not self.fc or not self.pr or not self.qrs or not self.qt or not self.qtc or (self.eixo_cardiaco_angulo is None):
-            self.calcular()
+    def save(self, *args, calculate=True, **kwargs):
+        """
+        Salva o objeto ECG, chamando calcular() se necessário.
+        
+        Args:
+            calculate (bool): Se True, chama calcular() se os campos automáticos estiverem vazios.
+        """
+        if calculate and (
+            not self.fc or not self.pr or not self.qrs or not self.qt or not self.qtc or self.eixo_cardiaco_angulo is None
+        ):
+            self.calcular(update_laudo=not self.laudo.strip())
         super().save(*args, **kwargs)
 
 
 class ECGAutomatico(models.Model):
-    titulo = models.CharField(max_length=100)
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    titulo = models.CharField(max_length=100, unique=True)
     conteudo = models.TextField()
-    categoria = models.CharField(max_length=50)
+    categoria = models.CharField(max_length=50, unique=True)
     usuario = models.ForeignKey(User, on_delete=models.CASCADE)
 
     def __str__(self):

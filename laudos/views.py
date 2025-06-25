@@ -10,6 +10,15 @@ from django.urls import reverse
 from django.contrib.auth.decorators import login_required
 
 
+from django.contrib.auth.decorators import login_required
+from django.shortcuts import render, redirect
+from django.contrib import messages
+from .forms import ECGForm
+from .models import ECGAutomatico
+import logging
+
+logger = logging.getLogger(__name__)
+
 @login_required
 def ecg_form(request):
     laudos_padrao = ECGAutomatico.objects.all()
@@ -17,12 +26,18 @@ def ecg_form(request):
     if request.method == "POST":
         form = ECGForm(request.POST)
         if form.is_valid():
+            logger.debug("Formulário válido para novo ECG")
             ecg = form.save(commit=False)
             ecg.usuario = request.user
-            ecg.save()
+            ecg.save()  # Chama calcular() apenas se necessário
+            logger.debug(f"ECG salvo com laudo: '{ecg.laudo}'")
+            messages.success(request, 'ECG criado com sucesso!')
             return redirect('ecg_list')
+        else:
+            logger.debug(f"Formulário inválido: {form.errors}")
     else:
         form = ECGForm()
+        logger.debug("Formulário inicializado para novo ECG")
 
     return render(request, 'exames/exame_form.html', {
         'form': form,
@@ -30,10 +45,11 @@ def ecg_form(request):
     })
 
 
+
 @login_required
-def ecg_detail(request, pk):
+def ecg_detail(request, id):
     # Obtém o objeto ECG ou retorna 404 se não encontrado
-    ecg = get_object_or_404(ECG, pk=pk)
+    ecg = get_object_or_404(ECG, pk=id)
     exames = ECG.objects.filter(usuario=request.user)
     
     # Garante que o cálculo seja executado antes de acessar os atributos calculados
@@ -75,7 +91,7 @@ def ecg_detail(request, pk):
             ecg = form.save(commit=False)
             ecg.calcular()  # Recalcula apenas se necessário, respeitando eixo_cardiaco_angulo manual
             ecg.save()
-            return HttpResponseRedirect(reverse('exame_list', args=[pk]))  # Corrige o redirecionamento
+            return HttpResponseRedirect(reverse('exame_list', args=[id]))  # Corrige o redirecionamento
     else:
         form = ECGForm(instance=ecg)
 
@@ -103,29 +119,39 @@ def ecg_delete(request, exame_id):
             return redirect('ecg_list')
 
 
+logger = logging.getLogger(__name__)
+
 @login_required
-def ecg_edit(request, pk):
-    ecg = get_object_or_404(ECG, pk=pk)
+def ecg_edit(request, id):
+    ecg = get_object_or_404(ECG, pk=id)
     laudos_padrao = ECGAutomatico.objects.all()
 
+    logger.debug(f"Editando ECG ID: {id}, Laudo atual: '{ecg.laudo}'")
+
     if request.method == 'POST':
-        form = ECGForm(request.POST, instance=ecg)  # Passa a instância existente para edição
+        form = ECGForm(request.POST, instance=ecg)
         if form.is_valid():
+            logger.debug("Formulário válido para edição")
             ecg = form.save(commit=False)
             ecg.usuario = request.user
-            ecg.save()
+            ecg.save()  # Chama calcular() apenas se necessário
+            logger.debug(f"ECG salvo com laudo: '{ecg.laudo}'")
             messages.success(request, 'ECG atualizado com sucesso!')
-            return redirect('ecg_list')  # Correção: 'exame_list' parece ser um erro de digitação
+            return redirect('ecg_list')
+        else:
+            logger.debug(f"Formulário inválido: {form.errors}")
     else:
-        form = ECGForm(instance=ecg)  # Preenche o formulário com os dados atuais do ECG
+        form = ECGForm(instance=ecg)
+        logger.debug(f"Formulário inicializado com laudo: '{form.initial.get('laudo', '')}'")
 
     return render(request, 'exames/exame_form.html', {'form': form, 'laudos_padrao': laudos_padrao})
 
 
+
 @login_required
-def ecg_impresso(request, pk):
+def ecg_impresso(request, id):
     # Buscar o exame específico pelo pk
-    exame = get_object_or_404(ECG, pk=pk)
+    exame = get_object_or_404(ECG, pk=id)
     empresa = get_object_or_404(Empresa, usuario=request.user)
     
     # Executar o cálculo dinâmico
@@ -183,15 +209,15 @@ def ecgautomatico_form(request):
             laudo.usuario = request.user
             
             laudo.save()
-            return redirect('laudo_list')
+            return redirect('ecgautomatico_list')
     else:
         form = LaudoForm()
     return render(request, 'exames/laudo_form.html', {'form': form,'laudos': laudos})
 
 @login_required
-def ecgautomatico_edit(request, pk):
+def ecgautomatico_edit(request, id):
     # Busca o laudo específico com base no pk
-    laudo = get_object_or_404(ECGAutomatico, pk=pk)
+    laudo = get_object_or_404(ECGAutomatico, pk=id)
 
     if request.method == 'POST':
         form = LaudoForm(request.POST, instance=laudo)  
@@ -200,7 +226,7 @@ def ecgautomatico_edit(request, pk):
             laudo.usuario = request.user
             laudo.save()
             messages.success(request, 'Laudo atualizado com sucesso!')
-            return redirect('laudo_list')  
+            return redirect('ecgautomatico_list')  
     else:
         form = LaudoForm(instance=laudo)  
 
@@ -216,5 +242,5 @@ def ecgautomatico_delete(request, laudo_id):
             messages.success(request, 'Laudo excluído com sucesso!')
         except Exception as e:
             messages.error(request, f'Erro ao excluir laudo: {e}')
-    return redirect('laudo_list')
+    return redirect('ecgautomatico_list')
 

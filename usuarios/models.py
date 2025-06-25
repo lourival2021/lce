@@ -3,6 +3,7 @@ from django.contrib.auth.models import User
 import os
 from uuid import uuid4
 from django.utils.text import slugify
+import uuid
 
 def get_logo_path(instance, filename):
     ext = filename.split('.')[-1]
@@ -47,6 +48,7 @@ ESTADOS_BR = [
 ]
 
 class Empresa(models.Model):
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     nome = models.CharField(max_length=100)
     razao_social = models.CharField(max_length=100)
     cnpj = models.CharField(max_length=18)
