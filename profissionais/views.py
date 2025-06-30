@@ -3,13 +3,12 @@ from django.contrib import messages
 from .models import Medico
 from .forms import MedicoForm
 from core.forms import EnderecoForm
-from django.urls import reverse
 from django.contrib.auth.decorators import login_required
 
 
 @login_required
 def medico_create(request):
-    medico_form = MedicoForm(request.POST or None)
+    medico_form = MedicoForm(user=request.user, data=request.POST or None)
     endereco_form = EnderecoForm(request.POST or None)
 
     if request.method == 'POST':
@@ -50,7 +49,7 @@ def medico_edit(request, medico_id):
     medico = get_object_or_404(Medico, id=medico_id)
     endereco = medico.endereco if medico.endereco else None
 
-    medico_form = MedicoForm(request.POST or None, instance=medico)
+    medico_form = MedicoForm(user=request.user, instance=medico, data=request.POST or None)
     endereco_form = EnderecoForm(request.POST or None, instance=endereco)
 
     if request.method == 'POST':

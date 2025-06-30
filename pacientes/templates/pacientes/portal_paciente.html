@@ -1,0 +1,83 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block content %}
+    <h1 class="mb-4">Resultados</h1>
+    {% if messages %}
+        <ul class="list-unstyled">
+            {% for message in messages %}
+                <li class="alert alert-{{ message.tags }} mb-3">{{ message }}</li>
+            {% endfor %}
+        </ul>
+    {% endif %}
+    {% if paciente %}
+        <!-- Cartão 1: Informações do Paciente -->
+        <div class="card mb-4 shadow-sm" style="border-radius: 10px;">
+            <div class="card-header bg-primary text-white" style="border-top-left-radius: 10px; border-top-right-radius: 10px;">
+                <h5 class="mb-0">Informações do Paciente</h5>
+            </div>
+            <div class="card-body">
+                <p class="card-text"><strong>Paciente:</strong> {{ paciente.nome|default:"Não associada" }}</p>
+                <p class="card-text"><strong>Clínica:</strong> {{ empresa.nome|default:"Não associada" }}</p>
+                <p class="card-text"><strong>CPF:</strong> {{ paciente.cpf }}</p>
+                <p class="card-text"><strong>Email:</strong> {{ paciente.email }}</p>
+            </div>
+        </div>
+
+        <!-- Cartão 2: Laudos -->
+        <div class="card shadow-sm" style="border-radius: 10px;">
+            <div class="card-header bg-primary text-white" style="border-top-left-radius: 10px; border-top-right-radius: 10px;">
+                <h5 class="mb-0">Laudos</h5>
+            </div>
+            <div class="card-body">
+                {% if laudos %}
+                    <table class="table table-striped">
+                        <thead>
+                            <tr>
+                                <th>Tipo</th>
+                                <th>Data</th>
+                                <th>Arquivo</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for laudo in laudos %}
+                                <tr>
+                                    <td>{{ laudo.tipo|default:"ECG" }}</td>
+                                    <td>{{ laudo.data_exame|date:"d/m/Y" }}</td>
+                                    <td>
+                                        <a href="{% url 'ecg_paciente_impresso' laudo.id %}" class="btn btn-sm btn-primary">Download</a>
+                                    </td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                {% else %}
+                    <p class="card-text">Nenhum laudo cadastrado.</p>
+                {% endif %}
+            </div>
+        </div>
+    {% else %}
+        <div class="alert alert-warning" role="alert">
+            Você não está registrado como paciente.
+        </div>
+    {% endif %}
+{% endblock %}
+
+{% block scripts %}
+    {{ block.super }}
+    <style>
+        .card {
+            transition: all 0.3s ease;
+        }
+        .card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 20px rgba(0, 0, 0, 0.1);
+        }
+        .card-header {
+            font-weight: 600;
+        }
+        .table th, .table td {
+            vertical-align: middle;
+        }
+    </style>
+{% endblock %}

@@ -22,6 +22,7 @@ class Dashboard(LoginRequiredMixin, TemplateView):
         context['total_ecg'] = ECG.objects.filter(usuario=self.request.user).count()
         return context
     
+#################################################################
 
 @login_required
 def convenio_create(request):
@@ -117,7 +118,7 @@ def convenio_list(request):
     convenios = Convenio.objects.filter(usuario=request.user).order_by('nome')
     return render(request, 'core/convenio_list.html', {'convenios': convenios})
 
-###############################################################################
+######################################################################
 
 @login_required
 def especialidade_list(request):

@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <title>Laudo de ECG</title>
+    <link rel="stylesheet" href="https://stackpath.bootstrapcdn.com/bootstrap/4.5.2/css/bootstrap.min.css">
+    <style>
+        .header { text-align: center; margin-bottom: 20px; }
+        .status-normal { color: green; }
+        .status-alto { color: red; }
+        .status-baixo { color: orange; }
+        .status-nao-calculado { color: gray; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>Laudo de Eletrocardiograma</h1>
+            <h4>{{ empresa.nome|default:"Não associada" }}</h4>
+        </div>
+
+        {% if messages %}
+            <ul class="list-unstyled">
+                {% for message in messages %}
+                    <li class="alert alert-{{ message.tags }}">{{ message }}</li>
+                {% endfor %}
+            </ul>
+        {% endif %}
+
+        <h3>Dados do Paciente</h3>
+        <p><strong>Nome:</strong> {{ paciente.nome|default:"Não informado" }}</p>
+        <p><strong>CPF:</strong> {{ paciente.cpf|default:"Não informado" }}</p>
+        <p><strong>Email:</strong> {{ paciente.email|default:"Não informado" }}</p>
+
+        <h3>Dados do Médico</h3>
+        <p><strong>Nome:</strong> {{ medico.nome|default:"Não informado" }}</p>
+        <p><strong>CPF:</strong> {{ cpf|default:"Não informado" }}</p>
+        <p><strong>CRM:</strong> {{ crm|default:"Não informado" }}</p>
+
+        <h3>Dados do Exame</h3>
+        <p><strong>Data:</strong> {{ exame.data|date:"d/m/Y"|default:"Não informada" }}</p>
+        <p><strong>Convênio:</strong> {{ convenio }}</p>
+        {% if exame.arquivo %}
+            <p><strong>Arquivo:</strong> <a href="{{ exame.arquivo.url }}" class="btn btn-sm btn-primary">Download</a></p>
+        {% else %}
+            <p><strong>Arquivo:</strong> Sem arquivo</p>
+        {% endif %}
+
+        <h3>Resultados do ECG</h3>
+        <table class="table table-striped">
+            <thead>
+                <tr>
+                    <th>Parâmetro</th>
+                    <th>Valor</th>
+                    <th>Intervalo de Referência</th>
+                    <th>Status</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td>Frequência Cardíaca (FC)</td>
+                    <td>{{ ecg_data.fc }}</td>
+                    <td>{{ ecg_data.fc_ref }}</td>
+                    <td class="status-{{ ecg_data.fc_status|lower }}">{{ ecg_data.fc_status }}</td>
+                </tr>
+                <tr>
+                    <td>Intervalo PR</td>
+                    <td>{{ ecg_data.pr }}</td>
+                    <td>{{ ecg_data.pr_ref }}</td>
+                    <td class="status-{{ ecg_data.pr_status|lower }}">{{ ecg_data.pr_status }}</td>
+                </tr>
+                <tr>
+                    <td>Complexo QRS</td>
+                    <td>{{ ecg_data.qrs }}</td>
+                    <td>{{ ecg_data.qrs_ref }}</td>
+                    <td class="status-{{ ecg_data.qrs_status|lower }}">{{ ecg_data.qrs_status }}</td>
+                </tr>
+                <tr>
+                    <td>Intervalo QT</td>
+                    <td>{{ ecg_data.qt }}</td>
+                    <td>{{ ecg_data.qt_ref }}</td>
+                    <td class="status-{{ ecg_data.qt_status|lower }}">{{ ecg_data.qt_status|title }}</td>
+                </tr>
+                <tr>
+                    <td>Intervalo QTC ({{ ecg_data.qtc_method }})</td>
+                    <td>{{ ecg_data.qtc }}</td>
+                    <td>{{ ecg_data.qtc_ref }}</td>
+                    <td class="status-{{ ecg_data.qtc_status|lower }}">{{ ecg_data.qtc_status }}</td>
+                </tr>
+                <tr>
+                    <td>Eixo Cardíaco</td>
+                    <td>{{ ecg_data.eixo_cardiaco_angulo|default:"Não calculado" }}</td>
+                    <td>—</td>
+                    <td>—</td>
+                </tr>
+            </tbody>
+        </table>
+
+        <a href="{% url 'portal_paciente' %}" class="btn btn-secondary">Voltar</a>
+    </div>
+</body>
+</html>

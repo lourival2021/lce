@@ -13,4 +13,8 @@ urlpatterns = [
     path('ecgautomatico/', views.ecgautomatico_list, name='ecgautomatico_list'),
     path('ecgautomatico/excluir/<uuid:laudo_id>/', views.ecgautomatico_delete, name='ecgautomatico_delete'),
     path('ecgautomatico/editar/<uuid:id>/', views.ecgautomatico_edit, name='ecgautomatico_edit'),
+
+    path('portal/laudos/', views.portal_paciente, name='portal_paciente'),
+    path('portal/laudos/impresso/<uuid:id>/', views.portal_paciente_impresso, name='portal_paciente_impresso'),
+
 ]

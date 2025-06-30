@@ -4,7 +4,7 @@ from .views import Dashboard
 from . import views
 
 urlpatterns = [
-    path('dashboard/', Dashboard.as_view(), name='dashboard'), 
+    path('dashboard/', Dashboard.as_view(), name='dashboard'),
 
     path('convenios/', views.convenio_list, name='convenio_list'),
     path('convenios/novo/', views.convenio_create, name='convenio_create'),

@@ -8,13 +8,6 @@
         <a href="{% url 'ecg_list' %}" class="btn btn-secondary">
             <i class="fas fa-arrow-left"></i> Voltar
         </a>
-        {% for exame in exames %}
-        
-            <a href="{% url 'ecg_impresso' exame.id %}" class="btn btn-primary" title="Versão Impressa">
-                <i class="fas fa-print"></i> Imprimir
-            </a>
-
-        {% endfor %}
     </div>
 
     <div class="ecg-content">

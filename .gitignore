@@ -1,10 +1,14 @@
 # Abiente teste
 testes/
 
+Dockerfile
+docker-compose.yml
+
 # Ambiente virtual
 venv/
 .env
 .env_file
+deploy.sh
 
 # Arquivos de compilação Python
 __pycache__/

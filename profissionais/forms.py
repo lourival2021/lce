@@ -1,6 +1,6 @@
 from django import forms
 from .models import Medico
-from django.core.validators import RegexValidator
+from core.models import Especialidade
 
 
 class MedicoForm(forms.ModelForm):
@@ -15,3 +15,10 @@ class MedicoForm(forms.ModelForm):
             'crm': forms.TextInput(attrs={'class': 'form-control'}),
             'especialidade': forms.Select(attrs={'class': 'form-control'}),
         }
+
+    def __init__(self, user, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        if user and user.is_authenticated:
+            self.fields['especialidade'].queryset = Especialidade.objects.filter(usuario=user)
+        else:
+            self.fields['especialidade'].queryset = Especialidade.objects.none()  # Sem opções se não logado

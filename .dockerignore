@@ -9,6 +9,7 @@ venv/
 # Arquivos sensíveis
 .env
 .env_file
+deploy.sh
 
 # Python cache
 __pycache__/

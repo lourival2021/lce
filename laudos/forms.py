@@ -1,6 +1,6 @@
 from django import forms
 from .models import ECG
-from django.utils import timezone
+from profissionais.models import Medico
 from django.core.exceptions import ValidationError
 from .models import ECG,ECGAutomatico
 import re
@@ -30,8 +30,16 @@ class ECGForm(forms.ModelForm):
             }),
         }
 
-    def __init__(self, *args, **kwargs):
+    #def __init__(self, *args, **kwargs):
+       # super().__init__(*args, **kwargs)
+
+    def __init__(self, user, *args, **kwargs):
         super().__init__(*args, **kwargs)
+        if user and user.is_authenticated:
+            self.fields['medico'].queryset = Medico.objects.filter(usuario=user)
+        else:
+            self.fields['medico'].queryset = Medico.objects.none()  # Sem opções se não logado
+
 
     def clean(self):
         cleaned_data = super().clean()
