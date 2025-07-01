@@ -3,6 +3,7 @@ testes/
 
 Dockerfile
 docker-compose.yml
+static/
 
 # Ambiente virtual
 venv/

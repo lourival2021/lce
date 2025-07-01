@@ -1,0 +1,21 @@
+# Banco de Dados
+DB_NAME=lce
+DB_USER=lce_admin  
+DB_PASSWORD=kvg2J4ErfqK@RRV  
+DB_HOST=db
+DB_PORT=3306  
+
+MYSQL_ROOT_PASSWORD=kvg2J4ErfqK@RRV
+MYSQL_DATABASE=lce
+
+# Django settings
+SECRET_KEY=zhxOlknUdod1tMk6CsU-ZjW8M0BzVa78XHXNSDjk5OBJ5rAG_PMdOS1MSEifqFkBZgo
+DEBUG=False 
+ALLOWED_HOSTS=191.252.177.45,localhost
+
+# E-mail
+EMAIL_HOST_USER=suporte.plagos@gmail.com
+EMAIL_HOST_PASSWORD=wxkifvnbutfcpbfg
+EMAIL_HOST=smtp.gmail.com
+EMAIL_PORT=587
+EMAIL_USE_TLS=True
