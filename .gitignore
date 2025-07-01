@@ -3,13 +3,14 @@ testes/
 
 Dockerfile
 docker-compose.yml
-static/
+/static/
 
 # Ambiente virtual
 venv/
 .env
 .env_file
 deploy.sh
+.env_copy
 
 # Arquivos de compilação Python
 __pycache__/
