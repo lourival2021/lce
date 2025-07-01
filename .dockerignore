@@ -1,7 +1,6 @@
 # Testes e ambiente virtual
 testes/
 venv/
-static/
 
 # Git e configs
 .git

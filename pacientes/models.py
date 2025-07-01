@@ -6,13 +6,7 @@ import re
 from django.core.exceptions import ValidationError
 from django.contrib.auth.models import User, Group
 from django.core.mail import send_mail
-import secrets
-import string
 
-def generate_temp_password(length=12):
-    """Gera uma senha temporária segura com o comprimento especificado."""
-    characters = string.ascii_letters + string.digits + string.punctuation
-    return ''.join(secrets.choice(characters) for _ in range(length))
 
 def validate_cpf(value):
     """Valida o formato e os dígitos verificadores do CPF."""
@@ -84,25 +78,7 @@ class Paciente(Pessoa):
     )
 
     def save(self, *args, **kwargs):
-        if not self.usuario:
-            username = re.sub(r'[.-]', '', self.cpf)
-            temp_password = generate_temp_password()  # Função definida anteriormente
-            user = User.objects.create_user(
-                username=username,
-                email=self.email,
-                password=temp_password,
-            )
-            paciente_group, _ = Group.objects.get_or_create(name='Pacientes')
-            user.groups.add(paciente_group)
-            self.usuario = user
-            # Enviar e-mail com senha temporária
-            send_mail(
-                'Bem-vindo ao Sistema',
-                f'Sua senha temporária: {temp_password}',
-                'seu-email@dominio.com',
-                [self.email],
-                fail_silently=False,
-            )
+        # Apenas salva o estado, sem criar usuário
         super().save(*args, **kwargs)
 
     def __str__(self):
@@ -110,4 +86,8 @@ class Paciente(Pessoa):
     
     class Meta:
         db_table = 'tb_paciente'  # Nome no banco
-        indexes = [models.Index(fields=['cpf'])]
+        indexes = [
+            models.Index(fields=['cpf']),
+            models.Index(fields=['usuario']),
+            models.Index(fields=['empresa']),
+        ]

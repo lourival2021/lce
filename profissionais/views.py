@@ -95,7 +95,8 @@ def medico_delete(request, medico_id):
 
 @login_required
 def medico_list(request):
-    medicos = Medico.objects.filter(usuario=request.user).order_by('especialidade')  # Pré-carrega endereços
+    if request.user.is_superuser:
+        medicos = Medico.objects.all()
+    else:
+        medicos = Medico.objects.filter(usuario=request.user).order_by('especialidade')  # Pré-carrega endereços
     return render(request, 'profissionais/medico_list.html', {'medicos': medicos})
-
-

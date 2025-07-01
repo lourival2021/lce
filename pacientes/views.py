@@ -25,13 +25,12 @@ def is_admin(user):
         return False  # Pacientes serão redirecionados
     return user.groups.filter(name='Administradores').exists()
 
+################################################################################
 # Função geradora de senha temporaria
 def generate_temp_password(length=12):
     """Gera uma senha temporária segura com o comprimento especificado."""
     characters = string.ascii_letters + string.digits + string.punctuation
     return ''.join(secrets.choice(characters) for _ in range(length))
-
-################################################################################
 
 @login_required
 def paciente_create(request):
@@ -239,20 +238,28 @@ def paciente_delete(request, paciente_id):
 def paciente_list(request):
     if request.user.groups.filter(name='Pacientes').exists():
         return redirect('paciente_list')  # Redireciona pacientes para /pacientes/portal_paciente/
+
     try:
-        empresa = Empresa.objects.get(usuario=request.user)
-        pacientes = Paciente.objects.filter(empresa=empresa).select_related('usuario', 'endereco', 'convenio')
+        if not request.user.is_superuser:
+            empresa = Empresa.objects.get(usuario=request.user)
+            pacientes = Paciente.objects.filter(empresa=empresa).select_related('usuario', 'endereco', 'convenio')
+        else:
+            # Superusuário vê todos os pacientes
+            pacientes = Paciente.objects.all().select_related('usuario', 'endereco', 'convenio')
+            empresa = None  # Não associado a uma empresa específica
     except Empresa.DoesNotExist:
-        messages.error(request, 'Usuário não está associado a uma empresa. Por favor, configure sua empresa.')
-        return render(request, 'pacientes/paciente_list.html', {
-            'pacientes': [],
-            'empresa': None,
-        })
+        if not request.user.is_superuser:
+            messages.error(request, 'Usuário não está associado a uma empresa. Por favor, configure sua empresa.')
+            return render(request, 'pacientes/paciente_list.html', {
+                'pacientes': [],
+                'empresa': None,
+            })
+        else:
+            # Superusuário não precisa de empresa
+            pacientes = Paciente.objects.all().select_related('usuario', 'endereco', 'convenio')
+            empresa = None
+
     return render(request, 'pacientes/paciente_list.html', {
         'pacientes': pacientes,
         'empresa': empresa,
     })
-
-
-
-

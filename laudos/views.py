@@ -187,16 +187,33 @@ def is_admin(user):
 def ecg_list(request):
     if request.user.groups.filter(name='Pacientes').exists():
         return redirect('portal_paciente')  # Redireciona pacientes para /pacientes/portal_paciente/
+
     exames = ECG.objects.none()  # Inicializa como queryset vazio
     try:
-        empresa = Empresa.objects.get(usuario=request.user)
-        exames = ECG.objects.filter(usuario=request.user)
-        pacientes = Paciente.objects.filter(empresa=empresa).select_related('usuario', 'endereco', 'convenio')
+        if not request.user.is_superuser:
+            empresa = Empresa.objects.get(usuario=request.user)
+            exames = ECG.objects.filter(usuario=request.user).select_related('paciente', 'medico')
+            pacientes = Paciente.objects.filter(empresa=empresa).select_related('usuario', 'endereco', 'convenio')
+        else:
+            # Superusuário vê todos os exames e pacientes
+            exames = ECG.objects.all().select_related('paciente', 'medico')
+            pacientes = Paciente.objects.all().select_related('usuario', 'endereco', 'convenio')
+            empresa = None  # Não associado a uma empresa específica
     except Empresa.DoesNotExist:
-        messages.error(request, 'Usuário não está associado a uma empresa. Por favor, configure sua empresa.')
+        if not request.user.is_superuser:
+            messages.error(request, 'Usuário não está associado a uma empresa. Por favor, configure sua empresa.')
+            exames = ECG.objects.none()
+            pacientes = []
+            empresa = None
+        else:
+            # Superusuário não precisa de empresa
+            exames = ECG.objects.all().select_related('paciente', 'medico')
+            pacientes = Paciente.objects.all().select_related('usuario', 'endereco', 'convenio')
+            empresa = None
+
     return render(request, 'exames/exame_list.html', {
-        'pacientes': pacientes if 'pacientes' in locals() else [],
-        'empresa': empresa if 'empresa' in locals() else None,
+        'pacientes': pacientes,
+        'empresa': empresa,
         'exames': exames,
     })
 
