@@ -1,0 +1,47 @@
+{% extends 'base.html' %}
+{% load crispy_forms_tags %}
+
+{% block content %}
+<div class="container mt-5">
+  <!-- Breadcrumb -->
+  <nav aria-label="breadcrumb">
+    <ol class="breadcrumb bg-light px-3 py-2 rounded">
+      <li class="breadcrumb-item"><a href="{% url 'dashboard' %}">Dashboard</a></li>
+      <li class="breadcrumb-item active" aria-current="page">Perfil</li>
+    </ol>
+  </nav>
+
+  <!-- Card wrapper -->
+  <div class="card shadow-sm">
+    <div class="card-header bg-primary text-white">
+      <h4 class="mb-0">
+        <i class="bi bi-person-circle"></i>
+        Perfil — {{ user.username }}
+      </h4>
+    </div>
+    <div class="card-body">
+      <form method="post" enctype="multipart/form-data" novalidate>
+        {% csrf_token %}
+        {{ perfil_form|crispy }}
+        <p class="text-muted">Dica: A imagem deve ter no máximo 50 KB e ser redimensionada aproximadamente 150x150 pixels. Use ferramentas como Paint, GIMP ou sites como TinyPNG para ajustar, se necessário.</p>
+        <div class="d-flex justify-content-end mt-4">
+          <a href="{% if request.user.is_superuser %}{% url 'user_list' %}{% else %}{% url 'dashboard' %}{% endif %}"
+              class="btn btn-outline-secondary" style="margin-right: 16px;">
+            <i class="bi bi-arrow-left"></i> Voltar
+          </a>
+          <button type="submit" class="btn btn-primary">
+            <i class="bi bi-save2"></i> Salvar Alterações
+          </button>
+        </div>
+      </form>
+    </div>
+    {% if request.user.is_superuser %}
+    <div class="card-footer text-end">
+      <a href="{% url 'user_profiles_edit' %}" class="btn btn-sm btn-outline-info">
+        <i class="bi bi-people"></i> Gerenciar Perfis de Usuário
+      </a>
+    </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

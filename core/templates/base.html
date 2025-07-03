@@ -122,11 +122,17 @@
     <ul class="navbar-nav ml-auto">
       <li class="nav-item dropdown no-arrow">
         <a class="nav-link dropdown-toggle" href="#" id="userDropdown" role="button" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
-          <img src="{% static 'dist/img/lourival.jpeg' %}" alt="User Profile" class="img-fluid">
+         
+          {% if perfil and perfil.foto %}
+            <img src="{{ perfil.foto.url }}" alt="User Profile" class="img-fluid">
+          {% else %}
+            <img src="" alt="User Profile" class="img-fluid">
+          {% endif %}
+
           <span class="user-name d-none d-lg-inline">{{ request.user.username }}</span>
         </a>
         <div class="dropdown-menu dropdown-menu-right shadow animated--grow-in" aria-labelledby="userDropdown">
-          <a class="dropdown-item" href="">
+          <a class="dropdown-item" href="{% url 'edit_perfil_comum' %}">
             <i class="fas fa-user fa-sm fa-fw mr-2 text-gray-400"></i>
             Editar Perfil
           </a>
@@ -228,31 +234,32 @@
                     <p>ECG Automático</p>
                   </a>
                 </li>
+          {% endif %}
               </ul>
             </li>
-          {% endif %}
-          {% if not request.user|is_in_group:'Pacientes' %}
             <li class="nav-item has-treeview">
               <a href="#" class="nav-link">
                 <i class="fas fa-cogs nav-icon"></i>
                 <p>Configurações<i class="right fas fa-angle-left"></i></p>
               </a>
               <ul class="nav nav-treeview">
+          {% if not request.user|is_in_group:'Pacientes' %}
                 <li class="nav-item">
                   <a href="{% url 'empresa_setup' %}" class="nav-link">
                     <i class="fas fa-building nav-icon"></i>
                     <p>Empresa</p>
                   </a>
                 </li>
+          
                 <li class="nav-item">
                   <a href="{% url 'account_email' %}" class="nav-link">
                     <i class="fas fa-user-cog nav-icon"></i>
                     <p>Contas</p>
                   </a>
                 </li>
+          {% endif %}
               </ul>
             </li>
-          {% endif %}
         </ul>
       </nav>
     </div>

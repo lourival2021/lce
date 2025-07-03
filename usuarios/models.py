@@ -4,6 +4,8 @@ import os
 from uuid import uuid4
 from django.utils.text import slugify
 import uuid
+from django.core.exceptions import ValidationError
+
 
 def get_logo_path(instance, filename):
     ext = filename.split('.')[-1]
@@ -16,6 +18,26 @@ def get_logo_path(instance, filename):
         filename = f"logo_{nome_empresa}_{instance.id}.{ext}"
 
     return os.path.join('logos', filename)
+
+
+def get_foto_path(instance, filename):
+    ext = filename.split('.')[-1]
+    user = instance.usuario
+    user_id = user.id
+
+    if not instance.pk:
+        filename = f"foto_{user_id}_{uuid.uuid4().hex[:8]}.{ext}"
+    else:
+        filename = f"foto_{user_id}.{ext}"
+
+    return os.path.join('perfis', filename)
+
+def validate_image_size(value):
+    max_size_kb = 50  # Limite de 50 KB
+    if value.size > max_size_kb * 1024:
+        raise ValidationError(f'O tamanho da imagem não pode exceder {max_size_kb} KB. Tamanho atual: {value.size / 1024:.2f} KB.')
+    
+#######################################################################
 
 ESTADOS_BR = [
     ('AC', 'Acre'),
@@ -63,8 +85,13 @@ class Empresa(models.Model):
     email = models.EmailField()
     usuario = models.OneToOneField(User, on_delete=models.CASCADE)
 
-    # Campo para a logo da empresa
-    logo = models.ImageField(upload_to=get_logo_path, blank=True, null=True)
+    # Campo para a logo da empresa com validação de tamanho
+    logo = models.ImageField(
+        upload_to=get_logo_path,
+        blank=True,
+        null=True,
+        validators=[validate_image_size]  # Adiciona o validador de 50 KB
+    )
 
     def save(self, *args, **kwargs):
         # Deleta o logo antigo se for alterado
@@ -80,3 +107,30 @@ class Empresa(models.Model):
 
     class Meta:
         db_table = 'tb_empresa'  # Nome no banco
+
+
+class Perfil(models.Model):
+    usuario = models.OneToOneField(User, on_delete=models.CASCADE, primary_key=True)
+    data_nascimento = models.DateField(blank=True, null=True, verbose_name="Data de Nascimento")
+    bio = models.TextField(blank=True, null=True, verbose_name="Biografia")
+    foto = models.ImageField(
+        upload_to=get_foto_path,
+        blank=True,
+        null=True,
+        verbose_name="Foto de Perfil",
+        validators=[validate_image_size]
+    )
+
+    def save(self, *args, **kwargs):
+        # Deleta a foto antiga se for diferente
+        if self.pk:
+            old = Perfil.objects.filter(pk=self.pk).first()
+            if old and old.foto != self.foto and old.foto and os.path.isfile(old.foto.path):
+                os.remove(old.foto.path)
+        super().save(*args, **kwargs)
+
+    def __str__(self):
+        return f"Perfil de {self.usuario.username}"
+
+    class Meta:
+        db_table = 'tb_perfil'

@@ -1,6 +1,6 @@
 # core/forms.py or usuarios/forms.py
 from django import forms
-from .models import Empresa
+from .models import Empresa,Perfil
 
 
 class EmpresaEditForm(forms.ModelForm):
@@ -10,3 +10,9 @@ class EmpresaEditForm(forms.ModelForm):
         widgets = {
             'logo': forms.FileInput(attrs={'class': 'form-control'}),
         }
+
+
+class PerfilForm(forms.ModelForm):
+    class Meta:
+        model = Perfil
+        fields = ['data_nascimento', 'bio', 'foto']
