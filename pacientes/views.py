@@ -10,7 +10,6 @@ import re
 import secrets
 import string
 from django.contrib import messages
-import re
 import logging
 from django.contrib.auth.decorators import login_required, user_passes_test
 from django.db import transaction

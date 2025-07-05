@@ -5,6 +5,12 @@ from uuid import uuid4
 from django.utils.text import slugify
 import uuid
 from django.core.exceptions import ValidationError
+import re
+
+# Validação para CNPJ (14 dígitos numéricos)
+def validate_cnpj(value):
+    if not re.match(r'^\d{14}$', value):
+        raise ValidationError('CNPJ deve conter exatamente 14 dígitos numéricos.')
 
 
 def get_logo_path(instance, filename):
@@ -73,7 +79,7 @@ class Empresa(models.Model):
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     nome = models.CharField(max_length=100)
     razao_social = models.CharField(max_length=100, unique=True)
-    cnpj = models.CharField(max_length=18, unique=True)
+    cnpj = models.CharField(max_length=14, unique=True, validators=[validate_cnpj])
     rua = models.CharField(max_length=100)
     numero = models.CharField(max_length=10)
     bairro = models.CharField(max_length=100)
