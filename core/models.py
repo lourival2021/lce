@@ -54,7 +54,7 @@ class Endereco(models.Model):
 class Pessoa(models.Model):
     nome = models.CharField(max_length=100)
     telefone = models.CharField(max_length=20)
-    email = models.EmailField()
+    email = models.EmailField(unique=True)
     usuario = models.ForeignKey(User, on_delete=models.CASCADE)
    
     class Meta:
@@ -79,7 +79,7 @@ class Convenio(models.Model):
     nome = models.CharField(max_length=100, unique=True)
     cnpj = models.CharField(max_length=18, unique=True)
     telefone = models.CharField(max_length=20)
-    email = models.EmailField()
+    email = models.EmailField(unique=True)
     endereco = models.OneToOneField(
         'Endereco',
         on_delete=models.SET_NULL,

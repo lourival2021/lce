@@ -40,10 +40,8 @@ def validate_cpf(value):
     return value
 
 
-# Paciente (com dados clínicos e pessoais)
 class Paciente(Pessoa):
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
-    #cpf = models.CharField(max_length=14, unique=True)
     cpf = models.CharField(max_length=14, unique=True, validators=[validate_cpf])
     data_nascimento = models.DateField()
     sexo = models.CharField(

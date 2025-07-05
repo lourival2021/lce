@@ -72,8 +72,8 @@ ESTADOS_BR = [
 class Empresa(models.Model):
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     nome = models.CharField(max_length=100)
-    razao_social = models.CharField(max_length=100)
-    cnpj = models.CharField(max_length=18)
+    razao_social = models.CharField(max_length=100, unique=True)
+    cnpj = models.CharField(max_length=18, unique=True)
     rua = models.CharField(max_length=100)
     numero = models.CharField(max_length=10)
     bairro = models.CharField(max_length=100)
@@ -82,7 +82,7 @@ class Empresa(models.Model):
     cep = models.CharField(max_length=9)
     complemento = models.CharField(max_length=100, blank=True, null=True)
     telefone = models.CharField(max_length=20)
-    email = models.EmailField()
+    email = models.EmailField(unique=True)
     usuario = models.OneToOneField(User, on_delete=models.CASCADE)
 
     # Campo para a logo da empresa com validação de tamanho
@@ -92,6 +92,12 @@ class Empresa(models.Model):
         null=True,
         validators=[validate_image_size]  # Adiciona o validador de 50 KB
     )
+    def clean(self):
+        # Verifica se já existe um nome fantasia igual
+        if Empresa.objects.filter(nome=self.nome).exclude(pk=self.pk).exists():
+            raise ValidationError(
+                {'nome': 'Este nome fantasia já está em uso. Considere adicionar um diferencial.'}
+            )
 
     def save(self, *args, **kwargs):
         # Deleta o logo antigo se for alterado

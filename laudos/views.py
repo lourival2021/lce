@@ -11,7 +11,6 @@ import logging
 
 logger = logging.getLogger(__name__)
 
-
 @login_required
 def ecg_form(request):
     laudos_padrao = ECGAutomatico.objects.all()

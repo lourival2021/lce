@@ -38,6 +38,9 @@
             <div class="form-group col-md-4">
                 {{ paciente_form.email.label_tag }}
                 {{ paciente_form.email }}
+                {% if paciente_form.email.errors %}
+                    <div class="text-danger">{{ paciente_form.email.errors }}</div>
+                {% endif %}
             </div>
             <div class="form-group col-md-4">
                 {{ paciente_form.cpf.label_tag }}

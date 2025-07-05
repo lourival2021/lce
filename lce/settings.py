@@ -4,6 +4,7 @@ from decouple import config
 from urllib.parse import urlparse
 from dotenv import load_dotenv
 
+
 load_dotenv()  # ← isso carrega as variáveis do .env
 
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -29,7 +30,7 @@ INSTALLED_APPS = [
     'django.contrib.staticfiles',
     
     #'django_extensions',
-    'lce',
+  
     'core.apps.CoreConfig',
     'usuarios.apps.UsuariosConfig',
     'pacientes.apps.PacientesConfig',
@@ -40,7 +41,8 @@ INSTALLED_APPS = [
     #INSTALL REQUIRED CRISPY
     'crispy_forms',
     'crispy_bootstrap4',
- 
+
+    'lce',
 ]
 
 # logger para DEBUGAR o código (Utilizado no ECG)

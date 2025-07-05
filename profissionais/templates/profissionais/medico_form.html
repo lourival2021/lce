@@ -50,6 +50,9 @@
                 <div class="form-group col-md-4">
                     {{ medico_form.email.label_tag }}
                     {{ medico_form.email }}
+                    {% if medico_form.email.errors %}
+                        <div class="text-danger">{{ medico_form.email.errors }}</div>
+                    {% endif %}
                 </div>
                 <div class="form-group col-md-4">
                     {{ medico_form.cpf.label_tag }}

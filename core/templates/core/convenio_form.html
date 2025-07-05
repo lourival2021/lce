@@ -40,6 +40,9 @@
             <div class="form-group col-md-4">
                 {{ convenio_form.email.label_tag }}
                 {{ convenio_form.email }}
+                {% if convenio_form.email.errors %}
+                    <div class="text-danger">{{ convenio_form.email.errors }}</div>
+                {% endif %}
             </div>
             <div class="form-group col-md-4">
                 {{ convenio_form.cnpj.label_tag }}

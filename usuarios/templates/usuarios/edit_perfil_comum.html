@@ -24,24 +24,14 @@
         {% csrf_token %}
         {{ perfil_form|crispy }}
         <p class="text-muted">Dica: A imagem deve ter no máximo 50 KB e ser redimensionada aproximadamente 150x150 pixels. Use ferramentas como Paint, GIMP ou sites como TinyPNG para ajustar, se necessário.</p>
-        <div class="d-flex justify-content-end mt-4">
-          <a href="{% if request.user.is_superuser %}{% url 'user_list' %}{% else %}{% url 'dashboard' %}{% endif %}"
-              class="btn btn-outline-secondary" style="margin-right: 16px;">
-            <i class="bi bi-arrow-left"></i> Voltar
-          </a>
+          <button type="button" class="btn btn-secondary" onclick="history.back()">Voltar</button>
+    
           <button type="submit" class="btn btn-primary">
             <i class="bi bi-save2"></i> Salvar Alterações
           </button>
-        </div>
       </form>
     </div>
-    {% if request.user.is_superuser %}
-    <div class="card-footer text-end">
-      <a href="{% url 'user_profiles_edit' %}" class="btn btn-sm btn-outline-info">
-        <i class="bi bi-people"></i> Gerenciar Perfis de Usuário
-      </a>
-    </div>
-    {% endif %}
+    
   </div>
 </div>
 {% endblock %}

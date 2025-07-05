@@ -6,7 +6,6 @@ from django.conf.urls.static import static
 
 urlpatterns = [
     path('admin/', admin.site.urls),
-    # URLs do django-allauth (para confirmação de e-mail e autenticação social)
     path('accounts/', include('allauth.urls')),
     path('', include('core.urls')),
     path('', include('laudos.urls')),
