@@ -40,6 +40,7 @@ def convenio_create(request):
                     convenio.endereco = endereco  # Relaciona paciente ao endereço
 
                 convenio.save()
+                convenio_form.save_m2m() #PARA SALVAR MULTIPLAS CATEGORIAS
                 messages.success(request, 'Convenio criado com sucesso!')
                 return redirect('convenio_list')
 
@@ -79,6 +80,7 @@ def convenio_edit(request, convenio_id):
                     convenio.endereco = None
 
             convenio.save()
+            convenio_form.save_m2m()
 
             messages.success(request, 'Convenio atualizado com sucesso!')
             return redirect('convenio_list')
@@ -112,53 +114,9 @@ def convenio_list(request):
 
 @login_required
 def especialidade_list(request):
-    especialidades = Especialidade.objects.filter(usuario=request.user)
+    especialidades = Especialidade.objects.all()
     return render(request, 'core/especialidade_list.html', {'especialidades': especialidades})
 
-@login_required
-def especialidade_form(request):
-    especialidades = Especialidade.objects.all()
-    if request.method == 'POST':
-        form = EspecialidadeForm(request.POST)
-        if form.is_valid():
-            especialidade = form.save(commit=False)
-            especialidade.usuario = request.user
-            
-            especialidade.save()
-            return redirect('especialidade_list')
-    else:
-        form = EspecialidadeForm()
-    return render(request, 'core/especialidade_form.html', {'form': form,'especialidades': especialidades})
-
-@login_required
-def especialidade_edit(request, id):
-    # Busca o laudo específico com base no pk
-    especialidade = get_object_or_404(Especialidade, pk=id)
-
-    if request.method == 'POST':
-        form = EspecialidadeForm(request.POST, instance=especialidade)  
-        if form.is_valid():
-            especialidade = form.save(commit=False)
-            especialidade.usuario = request.user
-            especialidade.save()
-            messages.success(request, 'Especialidade atualizado com sucesso!')
-            return redirect('especialidade_list')  
-    else:
-        form = EspecialidadeForm(instance=especialidade)  
-
-    return render(request, 'core/especialidade_form.html', {'form': form})
-
-@login_required
-def especialidade_delete(request, especialidade_id):
-    especialidade = get_object_or_404(Especialidade, id=especialidade_id)
-
-    if request.method == 'POST':
-        try:
-            especialidade.delete()
-            messages.success(request, 'Especialidade excluído com sucesso!')
-        except Exception as e:
-            messages.error(request, f'Erro ao excluir especialidade: {e}')
-    return redirect('especialidade_list')
 
 
 

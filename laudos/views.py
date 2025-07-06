@@ -151,6 +151,8 @@ def ecg_impresso(request, id):
         'medico': exame.medico,
         'cpf': exame.medico.cpf,
         'crm': exame.medico.crm,
+        'convenio': exame.paciente.convenio,
+        'email': empresa.email,
         'ecg_data': {
             'fc': f"{exame.fc:.0f} bpm" if exame.fc else 'Não calculado',
             'fc_ref': f"{ref_ranges['fc_ref'][0]}-{ref_ranges['fc_ref'][1]} bpm",
@@ -170,7 +172,7 @@ def ecg_impresso(request, id):
             'qtc_method': exame.qtc_method,
             'eixo_cardiaco_angulo': exame.eixo_cardiaco_angulo
         },
-        'convenio': 'LABORATORIO MARECHAL',
+      
     }
 
     return render(request, 'exames/exame_impresso.html', context)

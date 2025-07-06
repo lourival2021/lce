@@ -19,6 +19,6 @@ class MedicoForm(forms.ModelForm):
     def __init__(self, user, *args, **kwargs):
         super().__init__(*args, **kwargs)
         if user and user.is_authenticated:
-            self.fields['especialidade'].queryset = Especialidade.objects.filter(usuario=user)
+            self.fields['especialidade'].queryset = Especialidade.objects.all()
         else:
             self.fields['especialidade'].queryset = Especialidade.objects.none()  # Sem opções se não logado

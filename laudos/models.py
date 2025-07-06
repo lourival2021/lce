@@ -16,7 +16,15 @@ class ECG(models.Model):
         null=True, blank=True, help_text="Ângulo do eixo cardíaco em graus (manual ou calculado)",
         choices=[(-180, '-180°'), (-150, '-150°'), (-90, '-90°'), (-30, '-30°'), (0, '0°'), (30, '30°'), (90, '90°'), (150, '150°'), (180, '180°')]
     )
-    ritmo = models.CharField(max_length=50, default='Ritmo Sinusal')
+
+    ritmo = models.CharField(
+        max_length=50,
+        choices=[('Ritmo Sinusial', 'Ritmo Sinusial'),
+                 ('Ritmo Juncial', 'Ritmo Juncial'), 
+                 ('Ritmo Atrial Ectópico', 'Ritmo Atrial Ectópico'), 
+                 ('Ritmo de Fibrilação Atrial', 'Ritmo de Fibrilação Atrial'),
+                 ('Ritmo de Marca-Passo', 'Ritmo de Marca-Passo')],
+    )
     
     fc_quadrados = models.FloatField('Nº Quadrado FC')
     pr_quadrados = models.FloatField('Nº Quadrado PR')
@@ -188,7 +196,7 @@ class ECGAutomatico(models.Model):
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     titulo = models.CharField(max_length=100, unique=True)
     conteudo = models.TextField()
-    categoria = models.CharField(max_length=50, unique=True)
+    categoria = models.ForeignKey('core.CategoriaMedica', on_delete=models.PROTECT, related_name='categorias')
     usuario = models.ForeignKey(User, on_delete=models.CASCADE)
 
     def __str__(self):

@@ -62,11 +62,32 @@ class Pessoa(models.Model):
         db_table = 'tb_pessoa'  # Nome no banco
 
 
-class Especialidade(models.Model):
-    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+class CategoriaMedica(models.Model):
     nome = models.CharField(max_length=100, unique=True)
-    usuario = models.ForeignKey(User, on_delete=models.CASCADE)
 
+    def __str__(self):
+        return self.nome
+   
+    class Meta:
+        db_table = 'tb_categoria_medica'  # Nome no banco
+
+
+class CategoriaConvenio(models.Model):
+    nome = models.CharField(max_length=100, unique=True)
+
+    def __str__(self):
+        return self.nome
+   
+    class Meta:
+        db_table = 'tb_categoria_convenio'  # Nome no banco
+
+    
+class Especialidade(models.Model):
+    codigo = models.CharField(max_length=10, unique=True)
+    nome = models.CharField(max_length=100, unique=True)
+    descricao = models.TextField()
+    categoria = models.ForeignKey('CategoriaMedica', on_delete=models.PROTECT, related_name='especialidades')
+   
     def __str__(self):
         return self.nome
     
@@ -77,6 +98,13 @@ class Especialidade(models.Model):
 class Convenio(models.Model):
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     nome = models.CharField(max_length=100, unique=True)
+     #CRIADO TB_CONVENIO_CATEGORIA PELA RELAÇÃO ManyToManyField
+    categoria = models.ManyToManyField(
+        'CategoriaConvenio',
+        related_name='convenios',
+        verbose_name='Categorias do Convênio',
+        blank=True
+    )
     cnpj = models.CharField(max_length=18, unique=True)
     telefone = models.CharField(max_length=20)
     email = models.EmailField(unique=True)
@@ -93,6 +121,6 @@ class Convenio(models.Model):
     
     class Meta:
         db_table = 'tb_convenio'  # Nome no banco
-
+       
 
 

@@ -20,16 +20,33 @@
         {% csrf_token %}
 
         <h4>Dados do Convenio</h4>
-        
+
         <!-- Linha 1: Nome -->
         <div class="form-row">
-            <div class="form-group col-md-12">
+            <div class="form-group col-md-6">
                 {{ convenio_form.nome.label_tag }}
                 {{ convenio_form.nome }}
                 {% if convenio_form.nome.errors %}
                     <div class="text-danger">{{ convenio_form.nome.errors }}</div>
                 {% endif %}
             </div>
+            <div class="form-group col-md-6">
+                {{ convenio_form.categoria.label_tag }}
+                <div class="form-row">
+                    {% for checkbox in convenio_form.categoria %}
+                        <div class="col-md-4 mb-2">  <!-- 12 / 4 = 3 por linha -->
+                            <div class="form-check">
+                                {{ checkbox.tag }}
+                                {{ checkbox.choice_label }}
+                            </div>
+                        </div>
+                    {% endfor %}
+                </div>
+            </div>
+
+
+
+
         </div>
         <!-- Linha 2: Telefone, Email, CPF -->
         <div class="form-row">
