@@ -121,6 +121,29 @@ class Convenio(models.Model):
     
     class Meta:
         db_table = 'tb_convenio'  # Nome no banco
+
+
+class Compromisso(models.Model):
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    medico = models.ForeignKey('profissionais.Medico', on_delete=models.CASCADE, related_name='compromissos')
+    empresa = models.ForeignKey('usuarios.Empresa', on_delete=models.SET_NULL, null=True, blank=True, related_name='compromissos')
+    paciente = models.ForeignKey('pacientes.Paciente', on_delete=models.CASCADE, related_name='compromissos')
+    data_inicio = models.DateTimeField()
+    data_fim = models.DateTimeField()
+    titulo = models.CharField(max_length=200, default="Consulta")
+    descricao = models.TextField(blank=True, null=True)
+    criado_em = models.DateTimeField(auto_now_add=True)
+    atualizado_em = models.DateTimeField(auto_now=True)
+
+    def __str__(self):
+        return f"{self.titulo} - {self.paciente.nome} ({self.data_inicio})"
+
+    class Meta:
+        db_table = 'tb_compromisso'
+        indexes = [
+            models.Index(fields=['medico', 'data_inicio']),
+            models.Index(fields=['paciente']),
+        ]
        
 
 

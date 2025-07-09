@@ -36,6 +36,10 @@
                       <a href="{% url 'medico_edit' medico.id %}" class="btn btn-sm btn-warning text-white me-1" title="Editar">
                           <i class="bi bi-pencil-square"></i>
                       </a>
+                     <a href="{% url 'lista_compromissos_medico' medico.id %}" class="btn btn-sm btn-primary text-white me-1" title="Compromisso">
+                          <i class="bi bi-calendar-check"></i>
+                      </a>
+
 
                       <!-- Botão que abre o modal -->
                       <a href="#" class="btn btn-sm btn-danger" title="Excluir"

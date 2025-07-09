@@ -124,9 +124,9 @@
         <a class="nav-link dropdown-toggle" href="#" id="userDropdown" role="button" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
          
           {% if perfil and perfil.foto %}
-            <img src="{{ perfil.foto.url }}" alt="User Profile" class="img-fluid">
+            <img src="{{ perfil.foto.url }}" alt="" class="img-fluid">
           {% else %}
-            <img src="" alt="User Profile" class="img-fluid">
+            <img src="" alt="" class="img-fluid">
           {% endif %}
 
           <span class="user-name d-none d-lg-inline">{{ request.user.username }}</span>

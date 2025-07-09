@@ -7,10 +7,35 @@ import uuid
 from django.core.exceptions import ValidationError
 import re
 
-# Validação para CNPJ (14 dígitos numéricos)
+
 def validate_cnpj(value):
-    if not re.match(r'^\d{14}$', value):
+    """
+    Valida se o CNPJ é válido de acordo com os dígitos verificadores.
+    """
+    # Remove tudo que não for número
+    cnpj = re.sub(r'[^0-9]', '', value)
+
+    if len(cnpj) != 14:
         raise ValidationError('CNPJ deve conter exatamente 14 dígitos numéricos.')
+
+    # Verifica se todos os dígitos são iguais (ex: 11111111111111)
+    if cnpj == cnpj[0] * 14:
+        raise ValidationError('CNPJ inválido.')
+
+    def calcular_digito(cnpj_parcial, pesos):
+        soma = sum(int(digito) * peso for digito, peso in zip(cnpj_parcial, pesos))
+        resto = soma % 11
+        return '0' if resto < 2 else str(11 - resto)
+
+    # Pesos fixos para cálculo dos dígitos
+    primeiro_pesos = [5, 4, 3, 2, 9, 8, 7, 6, 5, 4, 3, 2]
+    segundo_pesos  = [6] + primeiro_pesos
+
+    primeiro_digito = calcular_digito(cnpj[:12], primeiro_pesos)
+    segundo_digito  = calcular_digito(cnpj[:12] + primeiro_digito, segundo_pesos)
+
+    if cnpj[-2:] != primeiro_digito + segundo_digito:
+        raise ValidationError('CNPJ inválido.')
 
 
 def get_logo_path(instance, filename):

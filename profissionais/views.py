@@ -1,9 +1,11 @@
 from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib import messages
 from .models import Medico
+from core.models import Compromisso
 from .forms import MedicoForm
 from core.forms import EnderecoForm
 from django.contrib.auth.decorators import login_required
+from django.http import Http404
 
 
 @login_required
@@ -100,3 +102,16 @@ def medico_list(request):
     else:
         medicos = Medico.objects.filter(usuario=request.user).order_by('especialidade')  # Pré-carrega endereços
     return render(request, 'profissionais/medico_list.html', {'medicos': medicos})
+
+
+######################################################################
+@login_required
+def lista_compromissos_medico(request, id):
+    # Busca o médico específico pelo ID da URL
+    medico = get_object_or_404(Medico, id=id)
+    # Verifica se o médico pertence ao usuário logado (segurança)
+    if not request.user.is_superuser and medico.usuario != request.user:
+        raise Http404("Você não tem permissão para visualizar esta lista.")
+    # Filtra os compromissos pelo médico encontrado
+    compromissos = Compromisso.objects.filter(medico=medico).order_by('data_inicio')
+    return render(request, 'core/lista_compromissos.html', {'compromissos': compromissos, 'medico': medico})

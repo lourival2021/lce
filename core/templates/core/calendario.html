@@ -1,0 +1,73 @@
+{% extends 'base.html' %}
+{% block content %}
+{% load crispy_forms_tags %}
+
+<!-- core/templates/core/calendario.html -->
+
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Agenda de Laudos Médicos</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/fullcalendar@5.11.0/main.min.css" rel="stylesheet">
+    <style>
+        body { padding: 20px; }
+        #calendar { max-width: 1100px; margin: 0 auto; }
+        h1 {
+            color: #007bff; /* Cor do texto (azul) */
+            background-color: #e9ecef; /* Cor de fundo clara */
+            padding: 10px; /* Espaço interno */
+            border-radius: 5px; /* Bordas arredondadas */
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1 class="mb-4">Agenda de {{ medico.nome }}</h1>
+        <a href="{% url 'lista_compromissos_medico' id=medico.id %}" class="btn btn-info mb-3">Ver Lista de Compromissos</a>
+        <a href="{% url 'compromisso_create' id=medico.id %}" class="btn btn-primary mb-3">Novo Compromisso</a>
+        {% if messages %}
+            <div class="alert alert-success">
+                {% for message in messages %}
+                    {{ message }}
+                {% endfor %}
+            </div>
+        {% endif %}
+        <div id="calendar"></div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/fullcalendar@5.11.0/main.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/fullcalendar@5.11.0/locales/pt-br.js"></script>
+    
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            var calendarEl = document.getElementById('calendar');
+            var compromissosUrl = "{% url 'compromissos_json' id=medico.id %}";
+            var compromissoCreateUrl = "{% url 'compromisso_create' id=medico.id %}";
+
+            var calendar = new FullCalendar.Calendar(calendarEl, {
+                initialView: 'dayGridMonth',
+                headerToolbar: {
+                    left: 'prev,next today',
+                    center: 'title',
+                    right: 'dayGridMonth,timeGridWeek,timeGridDay,listWeek'
+                },
+                locale: 'pt-br',
+                timeZone: 'UTC',  // Força o uso de UTC
+                events: compromissosUrl,
+                eventClick: function(info) {
+                    window.location.href = '/core/compromisso/editar/' + info.event.id + '/';
+                },
+                selectable: true,
+                select: function(info) {
+                    window.location.href = compromissoCreateUrl + '?start=' + info.startStr + '&end=' + info.endStr;
+                }
+            });
+            calendar.render();
+        });
+    </script>
+</body>
+</html>
+{% endblock %}
