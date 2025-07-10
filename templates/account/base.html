@@ -12,11 +12,11 @@
 
     <title>LCE - Laudo Cardiológico Especializado</title>
 
-    <!-- Custom fonts for this template -->
+    <!-- Custom fonts -->
     <link href="{% static 'vendor/fontawesome-free/css/all.min.css' %}" rel="stylesheet" type="text/css">
     <link href="https://fonts.googleapis.com/css?family=Nunito:200,200i,300,300i,400,400i,600,600i,700,700i,800,800i,900,900i" rel="stylesheet">
 
-    <!-- Custom styles for this template -->
+    <!-- Custom styles -->
     <link href="{% static 'css/sb-admin-2.min.css' %}" rel="stylesheet">
     <link href="{% static 'css/stilo.css' %}" rel="stylesheet">
 
@@ -39,21 +39,25 @@
             margin: 0;
             padding: 0;
             overflow: hidden;
+            box-sizing: border-box;
         }
         .image-side {
-            flex: 5.5; /* ~55% width */
+            flex: 1; /* 50% width */
+            width: 50%;
             background: url("{% static 'dist/img/logo_fundo.jpg' %}") no-repeat center center/cover;
             display: flex;
             justify-content: center;
             align-items: center;
             position: relative;
             color: #fff;
-            min-width: 0;
-            padding-right: 40px;
+            box-sizing: border-box;
         }
         .image-side .left-panel {
             text-align: center;
             padding: 20px;
+            width: 100%;
+            max-width: 400px;
+            margin: 0 auto;
         }
         .image-side .left-panel img {
             width: 100%;
@@ -62,27 +66,28 @@
             margin-bottom: 15px;
         }
         .image-side .left-panel .text-highlight {
-            background: rgba(255, 255, 255, 0.9); /* Semi-transparent white background */
+            background: rgba(255, 255, 255, 0.9);
             border-radius: 12px;
             box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2);
             padding: 20px;
             max-width: 300px;
+            margin: 0 auto;
         }
         .image-side .left-panel h3 {
-            font-size: 32px; /* Increased for emphasis */
+            font-size: 32px;
             font-weight: 800;
             margin-bottom: 12px;
-            color: #004A8F; /* Hapvida-inspired blue */
+            color: #004A8F;
             text-shadow: 1px 1px 2px rgba(0, 0, 0, 0.2);
         }
         .image-side .left-panel .highlight-message {
-            font-size: 18px; /* Slightly larger */
+            font-size: 18px;
             font-weight: 600;
             margin-bottom: 20px;
-            color: #333; /* Darker for readability */
+            color: #333;
         }
         .image-side .left-panel .footer-panel {
-            font-size: 14px; /* Slightly larger */
+            font-size: 14px;
             color: #333;
         }
         .image-side .left-panel .footer-panel p {
@@ -94,17 +99,18 @@
             font-weight: 600;
         }
         .image-side .footer-panel a:hover {
-            color: #004A8F; /* Hapvida blue on hover */
+            color: #004A8F;
             text-decoration: underline;
         }
         .content-side {
-            flex: 4.5; /* ~45% width */
+            flex: 1; /* 50% width */
+            width: 50%;
             display: flex;
             justify-content: center;
             align-items: center;
             background-color: #fff;
-            min-width: 0;
-            padding-left: 40px;
+            box-sizing: border-box;
+            padding: 20px;
         }
         .card {
             width: 100%;
@@ -112,28 +118,78 @@
             padding: 20px;
             border-radius: 10px;
             box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
-            margin: 0;
+            margin: 0 auto;
+            background: #ffffff;
         }
-        @media (max-width: 768px) {
+        /* Ajustes responsivos */
+        @media (max-width: 992px) {
             .container {
                 flex-direction: column;
             }
+            .image-side,
+            .content-side {
+                flex: none;
+                width: 100%;
+                padding: 15px;
+            }
             .image-side {
-                height: 250px;
-                min-height: 250px;
-                flex: 1;
-                padding-right: 0;
+                min-height: 30vh; /* Altura proporcional */
+                background-size: cover;
+                background-position: center;
             }
             .content-side {
-                flex: 1;
-                padding-left: 0;
-            }
-            .image-side .left-panel .footer-panel {
-                margin-top: 10px;
+                min-height: 50vh;
+                padding: 15px;
             }
             .card {
                 max-width: 90%;
                 padding: 15px;
+            }
+        }
+        @media (max-width: 576px) {
+            .image-side {
+                min-height: 20vh;
+            }
+            .image-side .left-panel {
+                padding: 10px;
+            }
+            .image-side .left-panel img {
+                max-width: 120px;
+            }
+            .image-side .left-panel h3 {
+                font-size: 24px;
+            }
+            .image-side .left-panel .highlight-message {
+                font-size: 16px;
+            }
+            .image-side .left-panel .footer-panel {
+                font-size: 12px;
+            }
+            .card {
+                padding: 10px;
+            }
+        }
+        /* Reforço para telas grandes */
+        @media (min-width: 1367px) {
+            .image-side,
+            .content-side {
+                width: 50%;
+                flex: 1;
+                max-width: 50vw;
+                min-width: 0;
+            }
+            .image-side {
+                background-size: cover;
+                background-position: center;
+            }
+            .content-side {
+                padding: 20px;
+            }
+            .card {
+                max-width: 500px; /* Aumenta para telas grandes */
+            }
+            .left-panel {
+                max-width: 450px;
             }
         }
     </style>
@@ -157,15 +213,13 @@
             </div>
         </div>
         <div class="content-side">
-            <div>
-                <div class="p-5">
-                    {% block body %}
-                    {% block content %}
-                    {% endblock %}
-                    {% endblock %}
-                    {% block extra_body %}
-                    {% endblock %}
-                </div>
+            <div class="card">
+                {% block body %}
+                {% block content %}
+                {% endblock %}
+                {% endblock %}
+                {% block extra_body %}
+                {% endblock %}
             </div>
         </div>
     </div>
@@ -177,7 +231,7 @@
     <!-- Core plugin JavaScript -->
     <script src="{% static 'vendor/jquery-easing/jquery.easing.min.js' %}"></script>
 
-    <!-- Custom scripts for all pages -->
+    <!-- Custom scripts -->
     <script src="{% static 'js/sb-admin-2.min.js' %}"></script>
 </body>
 </html>
