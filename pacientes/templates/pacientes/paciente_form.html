@@ -15,12 +15,23 @@
 </div>
 {% endif %}
 
+<!-- Breadcrumb -->
+<nav aria-label="breadcrumb">
+    <ol class="breadcrumb bg-light px-3 py-2 rounded">
+    <li class="breadcrumb-item active" aria-current="page">+ Paciente</li>
+    </ol>
+</nav>
+
+<div class="card-header bg-primary text-white">
+    <h4 class="mb-0">
+        <i class="bi bi-person-circle"></i>
+        Dados do Paciente
+    </h4>
+</div>
+
 <div class="container mt-4">
     <form method="post">
         {% csrf_token %}
-
-        <h4>Dados do Paciente</h4>
-        
         <!-- Linha 1: Nome -->
         <div class="form-row">
             <div class="form-group col-md-12">
@@ -90,7 +101,12 @@
         </div>
 
         <hr>
-        <h4>Endereço</h4>
+          <div class="card-header bg-primary text-white">
+            <h4 class="mb-0">
+                <i class="bi bi-person-circle"></i>
+                Endereço
+            </h4>
+        </div>
 
         <!-- Endereço: Rua, Número, Bairro, Cidade, Estado, CEP, Complemento -->
         <div class="form-row">

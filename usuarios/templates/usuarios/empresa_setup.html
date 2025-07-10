@@ -2,7 +2,18 @@
 {% block content %}
 {% load crispy_forms_tags %}
 <div class="container mt-5">
-    <h2>Empresa</h2>
+    <nav aria-label="breadcrumb">
+        <ol class="breadcrumb bg-light px-3 py-2 rounded">
+        <li class="breadcrumb-item active" aria-current="page">+ Empresa</li>
+        </ol>
+    </nav>
+    
+    <div class="card-header bg-primary text-white">
+        <h4 class="mb-0">
+            <i class="bi bi-person-circle"></i>
+            Informações da Empresa
+        </h4>
+    </div>
     <form method="post">
         {% csrf_token %}
         {{ form|crispy }}
