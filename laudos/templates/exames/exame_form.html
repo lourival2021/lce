@@ -21,7 +21,7 @@
             <form method="post">
                 {% csrf_token %}
                 <div class="form-row">
-                    <div class="form-group">
+                    <div class="form-group col-md-6">
                         {{ form.paciente|as_crispy_field }}
                         {% if form.cleaned_data.paciente and form.cleaned_data.paciente.data_nascimento %}
                             <span class="calculated-value">
@@ -29,43 +29,46 @@
                             </span>
                         {% endif %}
                     </div>
-                </div>
-                <div class="form-row">
-                    <div class="form-group">
+                    <div class="form-group col-md-6">
                         {{ form.medico|as_crispy_field }}
                     </div>
                 </div>
+               
                 <div class="form-row">
-                    <div class="form-group">
+                    <div class="form-group col-md-4">
+                        {{ form.peso|as_crispy_field }}
+                 
+                    </div>
+                    <div class="form-group col-md-4">
+                        {{ form.altura|as_crispy_field }}
+                    </div>
+                    <div class="form-group col-md-4">
                         {{ form.ritmo|as_crispy_field }}
                     </div>
                 </div>
+         
                 <div class="form-row">
-                    <div class="form-group">
+                    <div class="form-group col-md-4">
                         {{ form.fc_quadrados|as_crispy_field }}
                     </div>
-                    <div class="form-group">
+                    <div class="form-group col-md-4">
                         {{ form.pr_quadrados|as_crispy_field }}
                     </div>
-                    <div class="form-group">
+                    <div class="form-group col-md-4">
                         {{ form.qrs_quadrados|as_crispy_field }}
                     </div>
-                    <div class="form-group">
+                    <div class="form-group col-md-4">
                         {{ form.qt_quadrados|as_crispy_field }}
                     </div>
                 </div>
                 <div class="form-row">
-                    <div class="form-group">
+                    <div class="form-group col-md-4">
                         {{ form.i_amplitude_mV|as_crispy_field }}
                     </div>
-                </div>
-                <div class="form-row">
-                    <div class="form-group">
+                    <div class="form-group col-md-4">
                         {{ form.avf_amplitude_mV|as_crispy_field }}
                     </div>
-                </div>
-                <div class="form-row">
-                    <div class="form-group">
+                    <div class="form-group col-md-4">
                         {{ form.eixo_cardiaco_angulo|as_crispy_field }}
                     </div>
                 </div>

@@ -211,13 +211,13 @@
     <div class="field-row">
         <div class="field-group">
             <div class="field"><span class="label">Sexo:</span> <span class="value">{{ paciente.sexo|default:'Não informado' }}</span></div>
-            <div class="field"><span class="label">Peso:</span> <span class="value">{{ paciente.peso|default:'95' }} kg</span></div>
-            <div class="field"><span class="label">Altura:</span> <span class="value">{{ paciente.altura|default:'175' }} cm</span></div>
+            <div class="field"><span class="label">Peso:</span> <span class="value">{{ exame.peso|default:'Não informado' }} kg</span></div>
+            <div class="field"><span class="label">Altura:</span> <span class="value">{{ exame.altura|default:'Não informado' }} cm</span></div>
         </div>
     </div>
     <div class="field-row">
-        <div class="field"><span class="label">Data de Nascimento:</span> <span class="value">{{ paciente.data_nascimento|date:"d/m/Y"|default:"03/01/2000" }}</span></div>
-        <div class="field"><span class="label">Data de Exame:</span> <span class="value">{{ exame.data_exame|date:"d/m/Y"|default:"15/06/2025" }}</span></div>
+        <div class="field"><span class="label">Data de Nascimento:</span> <span class="value">{{ paciente.data_nascimento|date:"d/m/Y"|default:"Não informado" }}</span></div>
+        <div class="field"><span class="label">Data de Exame:</span> <span class="value">{{ exame.data_exame|date:"d/m/Y"|default:"Não informado" }}</span></div>
     </div>
 </div>
 
@@ -325,12 +325,7 @@
 
 </div>
 <div class="footer">
-    <p>Dr. {{ medico|default:'Não informado' }}</p>
-    <p>CPF: {{ cpf|default:'Não informado' }} | CRM: {{ crm|default:'Não informado' }}</p>
-    <br>
-    <br>
-    <br>
-    <p><strong>{{ empresa|default:'Não informado'}}</strong></p>
+    <p>Dr. {{ medico|default:'Não informado'}} | CRM: {{ crm|default:'Não informado' }}</p>
     <p><a href="https://www.lce.com.br"  target="_blank" style="color: #005566; text-decoration: none;">www.lce.com.br</a> | Email: <a href="mailto:contato@lce.com.br" style="color: #005566; text-decoration: none;">{{ empresa.email }}</a></p>
     <p>{{ empresa.rua|default:'Rua não informada' }}, Nº: {{ empresa.numero|default:'S/N' }}, Bairro: {{ empresa.bairro|default:'Bairro não informado' }}, Cidade: {{ empresa.cidade|default:'Cidade não informada' }}/{{ empresa.estado|default:'UF' }}, Cep: {{ empresa.cep|default:'Não informado' }}</p>
     <p>Relatório gerado em {{ exame.data_exame|date:"d/m/Y"|default:'Não informado' }}</p>

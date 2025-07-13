@@ -10,7 +10,7 @@ class PacienteForm(forms.ModelForm):
         model = Paciente
         fields = [
             'nome', 'telefone', 'email', 'cpf', 'data_nascimento', 'sexo',
-            'convenio', 'numero_carteira', 'peso', 'altura', 'historico_medico'
+            'convenio', 'numero_carteira', 'historico_medico'
         ]
         widgets = {
             'nome': forms.TextInput(attrs={'class': 'form-control'}),
@@ -24,8 +24,6 @@ class PacienteForm(forms.ModelForm):
             'sexo': forms.Select(attrs={'class': 'form-control'}),
             'convenio': forms.Select(attrs={'class': 'form-control'}),
             'numero_carteira': forms.TextInput(attrs={'class': 'form-control'}),
-            'peso': forms.NumberInput(attrs={'class': 'form-control'}),
-            'altura': forms.NumberInput(attrs={'class': 'form-control'}),
             'historico_medico': forms.Textarea(attrs={'class': 'form-control', 'rows': 4}),
         }
 

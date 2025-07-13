@@ -9,6 +9,8 @@ class ECG(models.Model):
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     paciente = models.ForeignKey('pacientes.Paciente', on_delete=models.CASCADE)
     medico = models.ForeignKey('profissionais.Medico', on_delete=models.CASCADE)
+    peso = models.FloatField('Peso (kg)', null=True, blank=True)
+    altura = models.FloatField('Altura (cm)', null=True, blank=True)
     usuario = models.ForeignKey('auth.User', on_delete=models.CASCADE)
 
     data_exame = models.DateField(auto_now_add=True)

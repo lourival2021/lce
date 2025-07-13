@@ -21,7 +21,7 @@ class LaudoForm(forms.ModelForm):
 class ECGForm(forms.ModelForm):
     class Meta:
         model = ECG
-        fields = ['paciente', 'medico', 'ritmo', 'fc_quadrados', 'pr_quadrados', 
+        fields = ['paciente', 'medico', 'peso','altura','ritmo', 'fc_quadrados', 'pr_quadrados', 
                   'qrs_quadrados', 'qt_quadrados', 'qtc_method', 'i_amplitude_mV', 'avf_amplitude_mV', 'eixo_cardiaco_angulo', 'laudo']
         widgets = {
             'laudo': forms.Textarea(attrs={

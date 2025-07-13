@@ -44,8 +44,6 @@ class Paciente(Pessoa):
         max_length=1,
         choices=[('M', 'Masculino'), ('F', 'Feminino'), ('O', 'Outro')],
     )
-    peso = models.FloatField('Peso (kg)', null=True, blank=True)
-    altura = models.FloatField('Altura (cm)', null=True, blank=True)
     convenio = models.ForeignKey(
         'core.Convenio',
         on_delete=models.SET_NULL,

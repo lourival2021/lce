@@ -28,8 +28,8 @@
                     <td><a href="{% url 'ecg_edit' exame.id %}">{{ exame.paciente }}</a></td>
                     <td>{{ exame.medico }}</td>
                     <td>{{ exame.data_exame|date:"d/m/Y" }}</td>
-                    <td>{{ exame.paciente.peso }}</td>
-                    <td>{{ exame.paciente.altura }}</td>
+                    <td>{{ exame.peso }}</td>
+                    <td>{{ exame.altura }}</td>
                     <td class="text-center">
                         <a href="{% url 'ecg_detail' exame.id %}" class="btn btn-sm btn-info" title="Detalhes">
                             <i class="bi bi-eye"></i>
