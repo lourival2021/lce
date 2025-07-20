@@ -121,7 +121,8 @@ class Empresa(models.Model):
         upload_to=get_logo_path,
         blank=True,
         null=True,
-        validators=[validate_image_size]  # Adiciona o validador de 50 KB
+        validators=[validate_image_size],  # Adiciona o validador de 50 KB
+        help_text = 'Envie uma imagem de até 250x250 pixels e no máximo 50 KB.',
     )
     def clean(self):
         # Verifica se já existe um nome fantasia igual

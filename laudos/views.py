@@ -11,20 +11,24 @@ import logging
 
 logger = logging.getLogger(__name__)
 
+
 @login_required
 def ecg_form(request):
     laudos_padrao = ECGAutomatico.objects.all()
     
     if request.method == "POST":
-        form = ECGForm(user=request.user, data=request.POST)
+        form = ECGForm(user=request.user, data=request.POST or None, files=request.FILES or None)
         if form.is_valid():
             logger.debug("Formulário válido para novo ECG")
             ecg = form.save(commit=False)
             ecg.usuario = request.user
-            ecg.save()  # Chama calcular() apenas se necessário
-            logger.debug(f"ECG salvo com laudo: '{ecg.laudo}'")
+            # Verificar e salvar o arquivo
+            if 'tracado_ecg' in request.FILES:
+                ecg.tracado_ecg = request.FILES['tracado_ecg']
+            ecg.save()  # Salva o objeto, incluindo o arquivo
+            logger.debug(f"ECG salvo com laudo: '{ecg.laudo}' e tracado_ecg: '{ecg.tracado_ecg}'")
             messages.success(request, 'ECG criado com sucesso!')
-            return redirect('ecg_list')
+            return redirect('ecg_detail',id=ecg.id)
         else:
             logger.debug(f"Formulário inválido: {form.errors}")
     else:
@@ -37,56 +41,60 @@ def ecg_form(request):
     })
 
 
-@login_required
+import csv
+from django.shortcuts import get_object_or_404, render
+from django.http import HttpResponseRedirect
+from django.urls import reverse
+
 def ecg_detail(request, id):
-    # Obtém o objeto ECG ou retorna 404 se não encontrado
     ecg = get_object_or_404(ECG, pk=id)
     exames = ECG.objects.filter(usuario=request.user, paciente=id)
-    
-    # Garante que o cálculo seja executado antes de acessar os atributos calculados
+
     if request.method == 'POST' or (not ecg.fc or not ecg.pr or not ecg.qrs or not ecg.qt or not ecg.qtc or not hasattr(ecg, 'eixo_cardiaco')):
         ecg.calcular()
         ecg.save()
 
-    # Prepara os dados calculados usando apenas os valores do modelo
     ecg_data = {}
     ref_ranges = ecg.get_reference_ranges()
 
     if ecg.paciente and ecg.paciente.data_nascimento:
         ecg_data['idade_anos'] = ref_ranges['idade_anos']
-
         ecg_data['fc_ref'] = f"{ref_ranges['fc_ref'][0]}-{ref_ranges['fc_ref'][1]} bpm"
         ecg_data['pr_ref'] = f"{ref_ranges['pr_ref'][0]}-{ref_ranges['pr_ref'][1]} ms"
         ecg_data['qrs_ref'] = f"{ref_ranges['qrs_ref'][0]}-{ref_ranges['qrs_ref'][1]} ms"
         ecg_data['qtc_ref'] = f"{ref_ranges['qtc_ref'][0]}-{ref_ranges['qtc_ref'][1]} ms"
-
         ecg_data['fc_status'] = ecg.get_status(ecg.fc, ref_ranges['fc_ref'])
         ecg_data['pr_status'] = ecg.get_status(ecg.pr, ref_ranges['pr_ref'])
         ecg_data['qrs_status'] = ecg.get_status(ecg.qrs, ref_ranges['qrs_ref'])
         ecg_data['qtc_status'] = ecg.get_status(ecg.qtc, ref_ranges['qtc_ref'])
-
         ecg_data['fc'] = f"{ecg.fc:.0f} bpm" if ecg.fc else 'Não calculado'
         ecg_data['pr'] = f"{ecg.pr:.0f} ms" if ecg.pr else 'Não calculado'
         ecg_data['qrs'] = f"{ecg.qrs:.0f} ms" if ecg.qrs else 'Não calculado'
         ecg_data['qt'] = f"{ecg.qt:.0f} ms" if ecg.qt else 'Não calculado'
         ecg_data['qtc'] = f"{ecg.qtc:.0f} ms" if ecg.qtc else 'Não calculado'
-
-        # Adiciona eixo_cardiaco e eixo_cardiaco_angulo ao ecg_data
         ecg_data['eixo_cardiaco'] = getattr(ecg, 'eixo_cardiaco', 'Não determinado')
-        ecg_data['eixo_cardiaco_angulo'] = f"{ecg.eixo_cardiaco_angulo:.0f}°" if ecg.eixo_cardiaco_angulo is not None else 'Não calculado'
+        ecg_data['eixo_cardiaco_angulo'] = ecg.eixo_cardiaco_angulo if ecg.eixo_cardiaco_angulo is not None else None  # Passa o valor numérico puro
 
-    # Suporte a edição (POST)
+    # Processar traçado ECG 
+    ecg_trace_data = []
+
     if request.method == 'POST':
         form = ECGForm(user=request.user, instance=ecg, data=request.POST or None)
         if form.is_valid():
             ecg = form.save(commit=False)
-            ecg.calcular()  # Recalcula apenas se necessário, respeitando eixo_cardiaco_angulo manual
+            ecg.calcular()
             ecg.save()
-            return HttpResponseRedirect(reverse('exame_list', args=[id]))  # Corrige o redirecionamento
+            return HttpResponseRedirect(reverse('exame_list', args=[id]))
     else:
         form = ECGForm(instance=ecg, user=request.user)
 
-    return render(request, 'exames/detail.html', {'ecg': ecg, 'ecg_data': ecg_data, 'form': form, 'exames': exames})
+    return render(request, 'exames/detail.html', {
+        'ecg': ecg,
+        'ecg_data': ecg_data,
+        'form': form,
+        'exames': exames,
+        'ecg_trace_data': ecg_trace_data
+    })
 
 
 @login_required
@@ -112,15 +120,26 @@ def ecg_edit(request, id):
     logger.debug(f"Editando ECG ID: {id}, Laudo atual: '{ecg.laudo}'")
 
     if request.method == 'POST':
-        form = ECGForm(user=request.user, instance=ecg, data=request.POST or None)
+        form = ECGForm(user=request.user, instance=ecg, data=request.POST, files=request.FILES)
+        logger.debug(f"Valor inicial de eixo_cardiaco_angulo: {form.initial.get('eixo_cardiaco_angulo')}")
+        logger.debug(f"Valor no objeto ECG: {ecg.eixo_cardiaco_angulo}")
         if form.is_valid():
             logger.debug("Formulário válido para edição")
             ecg = form.save(commit=False)
             ecg.usuario = request.user
-            ecg.save()  # Chama calcular() apenas se necessário
-            logger.debug(f"ECG salvo com laudo: '{ecg.laudo}'")
+
+            # Verificar se o campo 'tracado_ecg' deve ser limpo
+            if form.cleaned_data['tracado_ecg'] is False:  # Usuário marcou "Clear"
+                if ecg.tracado_ecg:  # Se há um arquivo existente
+                    ecg.tracado_ecg.delete()  # Remove o arquivo existente
+                    ecg.tracado_ecg = None  # Define o campo como None
+            elif 'tracado_ecg' in request.FILES:  # Novo arquivo enviado
+                ecg.tracado_ecg = request.FILES['tracado_ecg']
+
+            ecg.save()  # Salva o objeto, incluindo possíveis alterações no arquivo
+            logger.debug(f"ECG salvo com laudo: '{ecg.laudo}' e tracado_ecg: '{ecg.tracado_ecg}'")
             messages.success(request, 'ECG atualizado com sucesso!')
-            return redirect('ecg_list')
+            return redirect('ecg_detail', id=ecg.id)
         else:
             logger.debug(f"Formulário inválido: {form.errors}")
     else:
@@ -340,4 +359,7 @@ def portal_paciente_impresso(request, id):
     except ECG.DoesNotExist:
         messages.error(request, 'Exame não encontrado ou você não tem permissão para acessá-lo.')
         return redirect('portal_paciente')
+    
+
+#######################################################################
 

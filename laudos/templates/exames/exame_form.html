@@ -2,11 +2,10 @@
 {% block content %}
 {% load crispy_forms_tags %}
 <div class="ecg-container">
-    
     <!-- Breadcrumb -->
     <nav aria-label="breadcrumb">
         <ol class="breadcrumb bg-light px-3 py-2 rounded">
-        <li class="breadcrumb-item active" aria-current="page">+ Laudos</li>
+            <li class="breadcrumb-item active" aria-current="page">+ Laudos</li>
         </ol>
     </nav>
     <div class="card-header bg-primary text-white">
@@ -18,7 +17,7 @@
 
     <div class="ecg-content">
         <div class="form-section">
-            <form method="post">
+            <form method="post" enctype="multipart/form-data">
                 {% csrf_token %}
                 <div class="form-row">
                     <div class="form-group col-md-6">
@@ -37,7 +36,6 @@
                 <div class="form-row">
                     <div class="form-group col-md-4">
                         {{ form.peso|as_crispy_field }}
-                 
                     </div>
                     <div class="form-group col-md-4">
                         {{ form.altura|as_crispy_field }}
@@ -63,21 +61,14 @@
                 </div>
                 <div class="form-row">
                     <div class="form-group col-md-4">
-                        {{ form.i_amplitude_mV|as_crispy_field }}
-                    </div>
-                    <div class="form-group col-md-4">
-                        {{ form.avf_amplitude_mV|as_crispy_field }}
-                    </div>
-                    <div class="form-group col-md-4">
                         {{ form.eixo_cardiaco_angulo|as_crispy_field }}
                     </div>
-                </div>
-                <div class="form-row">
-                    <div class="form-group">
+                    <div class="form-group col-md-4">
                         {{ form.qtc_method|as_crispy_field }}
-                        <span class="reference-value">
-                            Escolha a fórmula: Bazett (ideal 60-90 bpm), Framingham (ampla faixa), Hodges (<60 ou >110 bpm).
-                        </span>
+                    </div>
+                    <!-- Campo de upload integrado à form-row -->
+                    <div class="form-group col-md-4">
+                        {{ form.tracado_ecg|as_crispy_field }}
                     </div>
                 </div>
                 <label for="laudo_padrao">Selecionar Laudo Padrão:</label>
@@ -184,7 +175,6 @@
         }
     }
 </style>
-
 
 <script>
     document.addEventListener('DOMContentLoaded', function () {

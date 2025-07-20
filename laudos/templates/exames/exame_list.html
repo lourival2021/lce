@@ -34,12 +34,12 @@
                         <a href="{% url 'ecg_detail' exame.id %}" class="btn btn-sm btn-info" title="Detalhes">
                             <i class="bi bi-eye"></i>
                         </a>
-                        <button type="button" class="btn btn-sm btn-danger" data-bs-toggle="modal" data-bs-target="#deleteModal{{ exame.id }}" title="Excluir">
-                            <i class="bi bi-trash"></i>
-                        </button>
                         <a href="{% url 'ecg_impresso' exame.id %}" class="btn btn-sm btn-secondary" title="Versão Impressa">
                             <i class="bi bi-printer"></i>
                         </a>
+                        <button type="button" class="btn btn-sm btn-danger" data-bs-toggle="modal" data-bs-target="#deleteModal{{ exame.id }}" title="Excluir">
+                            <i class="bi bi-trash"></i>
+                        </button>
                     </td>
                 </tr>
 

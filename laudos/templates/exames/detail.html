@@ -9,6 +9,9 @@
         <a href="{% url 'ecg_list' %}" class="btn btn-secondary">
             <i class="fas fa-arrow-left"></i> Voltar
         </a>
+        <a href="{% url 'ecg_impresso' ecg.id %}" class="btn btn-secondary" title="Versão Impressa">
+            <i></i> Imprimir
+        </a>
     </div>
 
     <div class="ecg-content">
@@ -22,8 +25,8 @@
                 <div class="detail-group"><label>Data de Nascimento:</label><span>{{ ecg.paciente.data_nascimento|date:'d/m/Y'|default:'Não informado' }}</span></div>
             </div>
             <div class="detail-row">
-                <div class="detail-group"><label>Peso (kg):</label><span>{{ ecg.paciente.peso|default:'Não informado' }}</span></div>
-                <div class="detail-group"><label>Altura (cm):</label><span>{{ ecg.paciente.altura|default:'Não informado' }}</span></div>
+                <div class="detail-group"><label>Peso (kg):</label><span>{{ ecg.peso|default:'Não informado' }}</span></div>
+                <div class="detail-group"><label>Altura (cm):</label><span>{{ ecg.altura|default:'Não informado' }}</span></div>
             </div>
             <table class="ecg-table">
                 <thead>
@@ -75,263 +78,74 @@
             </table>
             <div class="detail-group"><label>Laudo:</label><span>{{ ecg.laudo|default:'Não informado' }}</span></div>
         </div>
-
+    {% load crispy_forms_tags %}
         <div class="visualization-section">
-            <div class="section-title">Representação Gráfica</div>
-            <div id="heart3d"></div>
+            <br>
+            <div class="section-title text-center">Visualização do ECG</div>
+            <div class="visualization-container">
+                <div class="ecg-trace">
+                    <h3>Traçado ECG</h3>
+                    {% if ecg.tracado_ecg %}
+                        {% if ecg.tracado_ecg.url|lower|slice:"-4:" in ".png,.jpg,.jpeg" %}
+                            <img src="{{ ecg.tracado_ecg.url }}" alt="Traçado ECG" class="ecg-image">
+                        {% elif ecg.tracado_ecg.url|lower|slice:"-4:" == ".pdf" %}
+                            <iframe src="{{ ecg.tracado_ecg.url }}" class="ecg-iframe"></iframe>
+                        {% else %}
+                            <p>Formato de arquivo não suportado para visualização direta. <a href="{{ ecg.tracado_ecg.url }}">Baixar arquivo</a></p>
+                        {% endif %}
+                    {% else %}
+                        <p>Nenhum traçado ECG carregado.</p>
+                    {% endif %}
+
+                    {% if form.instance.tracado_ecg %}
+                        <p>Traçado atual: <a href="{{ form.instance.tracado_ecg.url }}" target="_blank">Visualizar</a></p>
+                    {% endif %}
+                </div>
+            
+                <div class="heart-axis">
+                    <h3>Eixo Cardíaco</h3>
+                    <div class="heart-image-container">
+                        <img src="{% static 'ecg/models/heart.png' %}" alt="Coração em Corte" class="heart-image" style="transform: translate(-50%, -50%) rotate({{ ecg_data.eixo_cardiaco_angulo|default:0|floatformat:0 }}deg); transform-origin: center;">
+                        <div class="eixo-cardiaco-container">
+                            <!-- Linhas fixas do círculo -->
+                            <div class="linha linha-0"></div>
+                            <div class="linha linha-neg30"></div>
+                            <div class="linha linha-neg60"></div>
+                            <div class="linha linha-30"></div>
+                            <div class="linha linha-60"></div>
+                            <div class="linha linha-90"></div>
+                            <div class="linha linha-120"></div>
+                            <div class="linha linha-150"></div>
+                            <div class="linha linha-180"></div>
+                            <div class="linha linha-neg90"></div>
+                            <div class="linha linha-neg120"></div>
+                            <div class="linha linha-neg150"></div>
+
+                            <!-- Labels fora do círculo -->
+                            <div class="label-grafico label-DI">0° (DI)</div>
+                            <div class="label-grafico label-aVL">-30° (aVL)</div>
+                            <div class="label-grafico label-neg60">-60°</div>
+                            <div class="label-grafico label-30">+30°</div>
+                            <div class="label-grafico label-DII">+60° (DII)</div>
+                            <div class="label-grafico label-aVF">+90° (aVF)</div>
+                            <div class="label-grafico label-DIII">+120° (DIII)</div>
+                            <div class="label-grafico label-150">+150°</div>
+                            <div class="label-grafico label-180">180°</div>
+                            <div class="label-grafico label-neg90">-90°</div>
+                            <div class="label-grafico label-neg120">-120°</div>
+                            <div class="label-grafico label-aVR">-150° (aVR)</div>
+
+                            <!-- Seta dinâmica com cabeça -->
+                            <div class="seta" style="--angle: {{ ecg_data.eixo_cardiaco_angulo|default:0|add:'90'|floatformat:0 }}deg;">
+                                <div class="arrow"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
         </div>
     </div>
 </div>
-
-<script type="importmap">
-    {
-        "imports": {
-            "three": "https://unpkg.com/three@0.152.2/build/three.module.js",
-            "three/addons/": "https://unpkg.com/three@0.152.2/examples/jsm/"
-        }
-    }
-</script>
-
-<script type="module">
-    import * as THREE from 'three';
-    import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-    import { FontLoader } from 'three/addons/loaders/FontLoader.js';
-    import { TextGeometry } from 'three/addons/geometries/TextGeometry.js';
-
-    document.addEventListener('DOMContentLoaded', () => {
-        // Configuração da cena
-        const scene = new THREE.Scene();
-        const heart3dDiv = document.getElementById('heart3d');
-        const width = heart3dDiv.clientWidth;
-        const height = heart3dDiv.clientHeight;
-        const camera = new THREE.PerspectiveCamera(60, width / height, 0.005, 1000);
-        camera.position.set(0, 0, 6); // Aproximado
-
-        const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' });
-        renderer.setSize(width, height);
-        renderer.outputEncoding = THREE.sRGBEncoding;
-        document.getElementById('heart3d').appendChild(renderer.domElement);
-
-        // Configuração de luzes otimizada para visualização médica
-        const ambientLight = new THREE.AmbientLight(0xffffff, 0.4);
-        scene.add(ambientLight);
-        const directionalLight = new THREE.DirectionalLight(0xffffff, 0.7);
-        directionalLight.position.set(50, 50, 50);
-        directionalLight.castShadow = false;
-        scene.add(directionalLight);
-        const pointLight = new THREE.PointLight(0xffffff, 0.5, 100);
-        pointLight.position.set(-30, 20, 40);
-        scene.add(pointLight);
-        const hemiLight = new THREE.HemisphereLight(0xffffff, 0x444444, 0.3);
-        hemiLight.position.set(0, 50, 0);
-        scene.add(hemiLight);
-
-        // Controles de órbita
-        const controls = new OrbitControls(camera, renderer.domElement);
-        controls.enableDamping = true;
-        controls.dampingFactor = 0.05;
-        controls.rotateSpeed = 0.5;
-        controls.enableZoom = true;
-        controls.minDistance = 0.5;
-        controls.maxDistance = 100;
-
-        // Carregar o modelo GLB
-        const loader = new GLTFLoader();
-        let mixer, model;
-        const fontLoader = new FontLoader();
-        fontLoader.load('https://threejs.org/examples/fonts/helvetiker_regular.typeface.json', (font) => {
-            loader.load(
-                '{% static "ecg/models/heart.glb" %}',
-                (gltf) => {
-                    model = gltf.scene;
-                    model.scale.set(21, 21, 21);
-                    model.position.set(0, -1.5, 0);
-                    scene.add(model);
-
-                    // Configurar animações originais
-                    if (gltf.animations && gltf.animations.length) {
-                        mixer = new THREE.AnimationMixer(model);
-                        gltf.animations.forEach((clip) => {
-                            const action = mixer.clipAction(clip);
-                            action.play();
-                            console.log('Reproduzindo animação:', clip.name);
-                        });
-                    } else {
-                        console.log('Nenhuma animação encontrada no modelo.');
-                    }
-
-                    // Função para criar setas e rótulos
-                    function createArrowWithLabel(position, direction, color, labelText) {
-                    const arrowLength = 0.8;
-                    const arrowHelper = new THREE.ArrowHelper(
-                        direction.normalize(),
-                        position,
-                        arrowLength,
-                        color,
-                        0.2,  // headLength
-                        0.2  // headWidth
-                    );
-                        scene.add(arrowHelper);
-
-                        const textGeometry = new TextGeometry(labelText, {
-                            font: font,
-                            size: 0.1,
-                            height: 0.01,
-                        });
-                        const textMaterial = new THREE.MeshBasicMaterial({ color: color });
-                        const textMesh = new THREE.Mesh(textGeometry, textMaterial);
-                        textMesh.position.copy(position).add(direction.clone().multiplyScalar(0.9).add(new THREE.Vector3(0.1, 0.1, 0))); // Ajustado
-                        scene.add(textMesh);
-                        return { arrow: arrowHelper, text: textMesh };
-                    }
-
-                    // Dados do ECG
-                    const ecgData = {{ ecg_data|default:'{}'|safe }};
-                    const exame = {{ exame|default:'{}'|safe }};
-
-                    // Eixo cardíaco
-                    if (exame.eixo_cardiaco && ecgData.eixo_cardiaco_angulo != null) {
-                        const angleDeg = parseFloat(ecgData.eixo_cardiaco_angulo);
-                        const angleRad = THREE.MathUtils.degToRad(angleDeg);
-                        const direction = new THREE.Vector3(Math.sin(angleRad), Math.cos(angleRad), 0);
-                        createArrowWithLabel(
-                            new THREE.Vector3(0, -1, 0),
-                            direction,
-                            0xff0000,
-                            `Eixo: ${exame.eixo_cardiaco} (${angleDeg}°)`
-                        );
-
-                        if (angleDeg < -30) {
-                            createArrowWithLabel(
-                                new THREE.Vector3(0, 1.5, 0),
-                                new THREE.Vector3(0, 1, 0),
-                                0xff0000,
-                                'Derivação I (Esquerda)'
-                            );
-                            createArrowWithLabel(
-                                new THREE.Vector3(1.5, 0.5, 0),
-                                new THREE.Vector3(1, 0, 0),
-                                0xff0000,
-                                'V5-V6 (Lateral)'
-                            );
-                        } else if (angleDeg > 90) {
-                            createArrowWithLabel(
-                                new THREE.Vector3(0, -1.5, 0),
-                                new THREE.Vector3(0, -1, 0),
-                                0xff0000,
-                                'Derivação aVF (Inferior)'
-                            );
-                            createArrowWithLabel(
-                                new THREE.Vector3(-1.5, 1.5, 0),
-                                new THREE.Vector3(-1, 0, 0),
-                                0xff0000,
-                                'V1-V2 (Direita)'
-                            );
-                        } else {
-                            createArrowWithLabel(
-                                new THREE.Vector3(0, 0, 0),
-                                new THREE.Vector3(0, 1, 0),
-                                0xff0000,
-                                'Eixo Normal'
-                            );
-                            createArrowWithLabel(
-                                new THREE.Vector3(-1.5, 1.5, 0),
-                                new THREE.Vector3(-1, 0, 0),
-                                0xff0000,
-                                'D1'
-                            );
-                            createArrowWithLabel(
-                                new THREE.Vector3(0, -1.5, 0),
-                                new THREE.Vector3(0, -1, 0),
-                                0xff0000,
-                                'aVF'
-                            );
-                        }
-                    }
-
-                    // Parâmetros alterados
-                    if (ecgData.fc && ecgData.fc_status === 'alterado') {
-                        createArrowWithLabel(
-                            new THREE.Vector3(3, 1.5, 0),
-                            new THREE.Vector3(1, 1, 0),
-                            0xff0000,
-                            `FC: ${ecgData.fc} bpm (aVR)`
-                        );
-                    }
-                    if (ecgData.pr && ecgData.pr_status === 'alterado') {
-                        createArrowWithLabel(
-                            new THREE.Vector3(1.5, -0.5, 0),
-                            new THREE.Vector3(1, -1, 0),
-                            0xff0000,
-                            `PR: ${ecgData.pr} ms (V2)`
-                        );
-                    }
-                    if (ecgData.qrs && ecgData.qrs_status === 'alterado') {
-                        createArrowWithLabel(
-                            new THREE.Vector3(-1.5, 0, 0),
-                            new THREE.Vector3(-1, 0, 0),
-                            0xff0000,
-                            `QRS: ${ecgData.qrs} ms`
-                        );
-                    }
-                    if (ecgData.qtc && ecgData.qtc_status === 'alterado') {
-                        createArrowWithLabel(
-                            new THREE.Vector3(0, -1.5, 0),
-                            new THREE.Vector3(0, -1, 0),
-                            0xff0000,
-                            `QTc: ${ecgData.qtc} ms`
-                        );
-                        createArrowWithLabel(
-                            new THREE.Vector3(0, -2, 0),
-                            new THREE.Vector3(0, -1, 0),
-                            0xff0000,
-                            'Risco: Torsades (investigar)'
-                        );
-                    }
-                },
-                (xhr) => {
-                    console.log((xhr.loaded / xhr.total * 100) + '% carregado');
-                },
-                (error) => {
-                    console.error('Erro ao carregar GLB:', error);
-                }
-            );
-        }, undefined, (error) => {
-            console.error('Erro ao carregar fonte:', error);
-        });
-
-        // Ajuste responsivo
-        window.addEventListener('resize', () => {
-            const width = heart3dDiv.clientWidth;
-            const height = heart3dDiv.clientHeight;
-            renderer.setSize(width, height);
-            camera.aspect = width / height;
-            camera.updateProjectionMatrix();
-        });
-
-        // Animação
-        const clock = new THREE.Clock();
-        function animate() {
-            requestAnimationFrame(animate);
-            if (mixer) mixer.update(clock.getDelta());
-            controls.update();
-            renderer.render(scene, camera);
-        }
-        animate();
-
-        // Limpeza ao sair
-        window.addEventListener('unload', () => {
-            scene.traverse((object) => {
-                if (object.geometry) object.geometry.dispose();
-                if (object.material) object.material.dispose();
-            });
-            scene.clear();
-            renderer.dispose();
-            controls.dispose();
-        });
-    });
-</script>
 
 <style>
     .ecg-container {
@@ -349,9 +163,6 @@
         display: flex;
         flex-direction: column;
         gap: 20px;
-    }
-    .detail-section, .visualization-section {
-        width: 100%;
     }
     .detail-section {
         background: #f9f9f9;
@@ -379,11 +190,128 @@
         margin-left: 10px;
         font-weight: bold;
     }
-    #heart3d {
+    .visualization-section {
+        width: 100%;
+    }
+    .visualization-container {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 20px;
+        align-items: start;
+    }
+    .ecg-trace, .heart-axis {
+        width: 100%;
+    }
+    .ecg-trace h3, .heart-axis h3 {
+        font-size: 16px;
+        font-weight: bold;
+        margin-bottom: 10px;
+        color: #333;
+        text-align: center;
+    }
+    .ecg-image {
+        max-width: 100%;
+        height: auto;
+        border: 1px solid #ddd;
+        border-radius: 5px;
+    }
+    .ecg-iframe {
         width: 100%;
         height: 400px;
         border: 1px solid #ddd;
         border-radius: 5px;
+    }
+    .heart-image-container {
+        position: relative;
+        max-width: 250px;
+        margin: 0 auto;
+        min-height: 250px;
+    }
+    .heart-image {
+        max-width: 50%;
+        height: auto;
+        display: block;
+        opacity: 0.8;
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -50%) rotate({{ ecg_data.eixo_cardiaco_angulo|default:0|floatformat:0 }}deg);
+        transform-origin: center;
+    }
+    .eixo-cardiaco-container {
+        position: absolute;
+        width: 187.5px;
+        height: 187.5px;
+        border-radius: 50%;
+        border: 1px solid black;
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -50%);
+    }
+    .linha {
+        position: absolute;
+        width: 1px;
+        height: 100%;
+        background-color: #333;
+        top: 50%;
+        left: 50%;
+        transform-origin: center;
+        transform: translate(-50%, -50%);
+    }
+    .linha-0    { transform: translate(-50%, -50%) rotate(0deg); }
+    .linha-neg30 { transform: translate(-50%, -50%) rotate(-30deg); }
+    .linha-neg60 { transform: translate(-50%, -50%) rotate(-60deg); }
+    .linha-30   { transform: translate(-50%, -50%) rotate(30deg); }
+    .linha-60   { transform: translate(-50%, -50%) rotate(60deg); }
+    .linha-90   { translate(-50%, -50%) rotate(90deg); }
+    .linha-120  { translate(-50%, -50%) rotate(120deg); }
+    .linha-150  { translate(-50%, -50%) rotate(150deg); }
+    .linha-180  { translate(-50%, -50%) rotate(180deg); }
+    .linha-neg90  { translate(-50%, -50%) rotate(-90deg); }
+    .linha-neg120 { translate(-50%, -50%) rotate(-120deg); }
+    .linha-neg150 { translate(-50%, -50%) rotate(-150deg); }
+    .label-grafico {
+        position: absolute;
+        font-size: 10px;
+        font-weight: bold;
+        transform: translate(-50%, -50%);
+    }
+    .label-DI    { top: 50%; left: 105%; }
+    .label-aVL   { top: 15%; left: 90%; }
+    .label-neg60 { top: 0%; left: 75%; }
+    .label-30 {
+        top: 70%;
+        left: 102%;
+        transform: translate(-50%, -50%);
+    }
+    .label-DII   { top: 100%; left: 82%; }
+    .label-aVF   { top: 105%; left: 50%; }
+    .label-DIII  { top: 95%; left: 10%; }
+    .label-150   { top: 75%; left: -2%; }
+    .label-180   { top: 50%; left: -5%; }
+    .label-neg90 {
+        top: -5%;
+        left: 52%;
+        transform: translate(-50%, -50%);
+    }
+    .label-neg120 { top: 15%; left: 30%; }
+    .label-aVR   { top: 20%; left: 10%; }
+    .seta {
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -50%) rotate(var(--angle));
+        transform-origin: bottom center;
+        transition: transform 0.3s ease;
+    }
+    .arrow {
+        width: 3px;
+        height: 120px;
+        background-color: red;
+        position: absolute;
+        bottom: 0;
+        left: 50%;
+        transform: translateX(-50%);
     }
     .section-title {
         font-size: 18px;
@@ -410,19 +338,6 @@
     .btn-back i {
         margin-right: 8px;
     }
-    @media (max-width: 768px) {
-        .detail-row {
-            flex-direction: column;
-        }
-        #heart3d {
-            height: 250px;
-        }
-        .btn-back {
-            width: 100%;
-            font-size: 14px;
-        }
-    }
-
     .ecg-table {
         width: 100%;
         border-collapse: collapse;
@@ -430,35 +345,55 @@
         background: #f9f9f9;
         box-shadow: 0 0 10px rgba(0, 0, 0, 0.1);
     }
-
     .ecg-table th,
     .ecg-table td {
         border: 1px solid #ddd;
         padding: 10px;
         text-align: center;
     }
-
     .ecg-table th {
         background-color: #4a90e2;
         color: white;
         font-weight: bold;
     }
-
     .ecg-table tr:nth-child(even) {
         background-color: #f2f2f2;
     }
-
     .ecg-table tr:hover {
         background-color: #ddd;
     }
-
     .ecg-table td:first-child {
         font-weight: bold;
         background-color: #e6f3ff;
     }
-
     .ecg-table td:last-child {
         font-weight: bold;
+    }
+    @media (max-width: 768px) {
+        .detail-row {
+            flex-direction: column;
+        }
+        .visualization-container {
+            grid-template-columns: 1fr;
+        }
+        .ecg-iframe {
+            height: 250px;
+        }
+        .heart-image-container {
+            max-width: 200px;
+            min-height: 200px;
+        }
+        .eixo-cardiaco-container {
+            width: 150px;
+            height: 150px;
+        }
+        .arrow {
+            height: 96px;
+        }
+        .btn-back {
+            width: 100%;
+            font-size: 14px;
+        }
     }
 </style>
 {% endblock %}

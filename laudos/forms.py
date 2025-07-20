@@ -22,7 +22,7 @@ class ECGForm(forms.ModelForm):
     class Meta:
         model = ECG
         fields = ['paciente', 'medico', 'peso','altura','ritmo', 'fc_quadrados', 'pr_quadrados', 
-                  'qrs_quadrados', 'qt_quadrados', 'qtc_method', 'i_amplitude_mV', 'avf_amplitude_mV', 'eixo_cardiaco_angulo', 'laudo']
+                  'qrs_quadrados', 'qt_quadrados', 'qtc_method', 'eixo_cardiaco_angulo', 'laudo','tracado_ecg']
         widgets = {
             'laudo': forms.Textarea(attrs={
                 'rows': 4,
@@ -35,6 +35,9 @@ class ECGForm(forms.ModelForm):
 
     def __init__(self, user, *args, **kwargs):
         super().__init__(*args, **kwargs)
+        # Converte o valor inicial de eixo_cardiaco_angulo para string
+        if 'eixo_cardiaco_angulo' in self.initial and self.initial['eixo_cardiaco_angulo'] is not None:
+            self.initial['eixo_cardiaco_angulo'] = str(int(self.initial['eixo_cardiaco_angulo']))
         if user and user.is_authenticated:
             self.fields['medico'].queryset = Medico.objects.filter(usuario=user)
         else:
@@ -48,3 +51,9 @@ class ECGForm(forms.ModelForm):
         if cleaned_data.get('fc_quadrados') and cleaned_data['fc_quadrados'] > 50:
             raise ValidationError("O número de quadrados para FC deve ser entre 1 e 50.")
         return cleaned_data
+    
+    def clean_tracado_ecg(self):
+        tracado = self.cleaned_data.get('tracado_ecg')
+        if tracado and not tracado.name.endswith(('.jpg', '.png', '.pdf', '.xml')):
+            raise forms.ValidationError("Apenas arquivos .jpg, .png, .pdf ou .xml são permitidos.")
+        return tracado
