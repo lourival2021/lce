@@ -1,7 +1,6 @@
 from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib import messages
 from .models import Paciente
-from usuarios.models import Empresa
 from core.forms import EnderecoForm
 from django.contrib.auth.models import User, Group
 from django.core.mail import send_mail
@@ -9,10 +8,10 @@ from .forms import PacienteForm
 import re
 import secrets
 import string
-from django.contrib import messages
 import logging
 from django.contrib.auth.decorators import login_required, user_passes_test
 from django.db import transaction
+from usuarios.models import Subscription,Perfil
 
 
 # Configurar logging para depuração
@@ -26,97 +25,60 @@ def is_admin(user):
 
 ################################################################################
 # Função geradora de senha temporaria
+
 def generate_temp_password(length=12):
     """Gera uma senha temporária segura com o comprimento especificado."""
     characters = string.ascii_letters + string.digits + string.punctuation
     return ''.join(secrets.choice(characters) for _ in range(length))
 
+
 @login_required
 def paciente_create(request):
-    paciente_form = PacienteForm(user=request.user, data=request.POST or None)
-    endereco_form = EnderecoForm(request.POST or None)
+    # Passar user=request.user e is_new=True para PacienteForm
+    paciente_form = PacienteForm(user=request.user, is_new=True, data=request.POST or None)
+    endereco_form = EnderecoForm(data=request.POST or None)
 
     if request.method == 'POST':
-        print("POST recebido")
-        print("Paciente válido:", paciente_form.is_valid())
-        print("Erros do paciente:", paciente_form.errors)
-        print("Endereço válido:", endereco_form.is_valid())
-        print("Erros do endereço:", endereco_form.errors)
-
         if paciente_form.is_valid() and endereco_form.is_valid():
             try:
-                # Obtém a empresa do administrador logado
-                try:
-                    empresa = Empresa.objects.get(usuario=request.user)
-                except Empresa.DoesNotExist:
-                    messages.error(request, 'Usuário não está associado a uma empresa.')
-                    return render(request, 'pacientes/paciente_form.html', {
-                        'paciente_form': paciente_form,
-                        'endereco_form': endereco_form
-                    })
+                perfil = getattr(request, 'tenant_perfil', None)
+                if not perfil:
+                    perfil = Perfil.objects.get(usuario=request.user)
+                    logger.warning(f"tenant_perfil não definido para usuário {request.user.id}. Usando Perfil.objects.get.")
 
-                # Cria o paciente
                 paciente = paciente_form.save(commit=False)
+                paciente.perfil = perfil
 
-                # Cria um novo usuário para o paciente
-                username = re.sub(r'[.-]', '', paciente_form.cleaned_data['cpf'])
-                temp_password = generate_temp_password()
-                try:
-                    email = paciente_form.cleaned_data['email']
-                    user = User.objects.create_user(
-                        username=username,
-                        email=email,
-                        password=temp_password,
-                    )
-                    paciente_group, _ = Group.objects.get_or_create(name='Pacientes')
-                    user.groups.add(paciente_group)
-                    paciente.usuario = user
-                except Exception as e:
-                    messages.error(request, f'Erro ao criar usuário para o paciente: {e}')
-                    return render(request, 'pacientes/paciente_form.html', {
-                        'paciente_form': paciente_form,
-                        'endereco_form': endereco_form
-                    })
-
-                # Vincula o paciente à empresa do administrador
-                paciente.empresa = empresa
-
-                # Verifica se o endereço foi preenchido
                 endereco_data = endereco_form.cleaned_data
-                if any(endereco_data.values()):
+                if any(endereco_data.get(key) for key in ['rua', 'numero', 'cidade', 'estado', 'cep']):
                     endereco = endereco_form.save(commit=False)
-                    endereco.usuario = user  # Vincula o endereço ao usuário do paciente
+                    endereco.usuario = request.user
                     endereco.save()
                     paciente.endereco = endereco
+                else:
+                    paciente.endereco = None
 
-                # Salva o paciente
                 paciente.save()
-
-                # Envia e-mail com a senha temporária
-                try:
-                    send_mail(
-                        subject='Bem-vindo ao Sistema - Sua Senha Temporária',
-                        message=(
-                            f'Olá, {paciente.nome}!\n\n'
-                            f'Sua conta foi criada com sucesso na clínica {empresa.nome}.\n'
-                            f'CPF: {paciente.cpf}\n'
-                            f'Senha temporária: {temp_password}\n'
-                            f'Por favor, altere sua senha ao fazer login.'
-                        ),
-                        from_email='seu-email@dominio.com',
-                        recipient_list=[email],
-                        fail_silently=False,
-                    )
-                except Exception as e:
-                    print(f"Erro ao enviar e-mail: {e}")  # Substitua por logging em produção
-                    messages.warning(request, 'Paciente criado, mas houve um erro ao enviar o e-mail com a senha.')
-
+    
                 messages.success(request, 'Paciente criado com sucesso!')
+                logger.info(f"Paciente {paciente.nome} (ID: {paciente.id}) criado para perfil {perfil.nome} (ID: {perfil.usuario.id}) pelo usuário {request.user.id}.")
                 return redirect('paciente_list')
 
+            except Perfil.DoesNotExist:
+                logger.error(f"Perfil não encontrado para usuário {request.user.id}")
+                messages.error(request, 'Usuário não está associado a um perfil.')
+                return render(request, 'pacientes/paciente_form.html', {
+                    'paciente_form': paciente_form,
+                    'endereco_form': endereco_form
+                })
             except Exception as e:
-                print(f"Erro ao salvar paciente: {e}")
+                logger.error(f"Erro ao salvar paciente para usuário {request.user.id}: {e}")
                 messages.error(request, f'Erro ao salvar paciente: {e}')
+
+        else:
+            messages.error(request, 'Por favor, corrija os erros no formulário.')
+            logger.debug(f"Erros do paciente_form: {paciente_form.errors}")
+            logger.debug(f"Erros do endereco_form: {endereco_form.errors}")
 
     return render(request, 'pacientes/paciente_form.html', {
         'paciente_form': paciente_form,
@@ -124,141 +86,176 @@ def paciente_create(request):
     })
 
 
-@login_required
-@user_passes_test(is_admin, login_url='/pacientes/portal_paciente/')
-def paciente_edit(request, paciente_id):
-    paciente = get_object_or_404(Paciente, id=paciente_id)
-    endereco = paciente.endereco if paciente.endereco else None
-    user = paciente.usuario  # Obtém o usuário associado
 
-    paciente_form = PacienteForm(user=request.user, instance=paciente, data=request.POST or None)
-    endereco_form = EnderecoForm(request.POST or None, instance=endereco)
-    print(f"CPF original: {paciente.cpf}")  # Depuração
-    print(f"Email original: {user.email if user else 'Nenhum'}")  # Depuração
+def is_admin(user):
+    return user.is_authenticated and (user.is_superuser or user.groups.filter(name='Administradores').exists())
+
+@login_required
+@user_passes_test(is_admin, login_url='/edit-perfil-comum/')
+def paciente_edit(request, paciente_id):
+    if not is_admin(request.user):
+        messages.error(request, 'Acesso negado: apenas administradores podem editar pacientes. Complete seu perfil para continuar.')
+        return redirect('edit_perfil_comum')
+
+    paciente = get_object_or_404(Paciente, id=paciente_id)
+    if not paciente.perfil:
+        logger.error(f"Paciente ID: {paciente_id} não tem perfil associado")
+        messages.error(request, 'Este paciente não está associado a um perfil.')
+        return redirect('paciente_list')
+
+    # Verifica se o paciente pertence ao usuário logado
+    if paciente.perfil.usuario != request.user:
+        logger.warning(f"Usuário {request.user.id} ({request.user.email}) tentou editar paciente ID: {paciente_id} "
+                      f"associado ao usuário {paciente.perfil.usuario.id} ({paciente.perfil.usuario.email})")
+        messages.error(request, 'Você não tem permissão para editar pacientes de outros usuários.')
+        return redirect('paciente_list')
+
+    endereco = paciente.endereco if paciente.endereco else None
+    paciente_form = PacienteForm(user=request.user, instance=paciente, is_new=False, data=request.POST or None)
+    endereco_form = EnderecoForm(data=request.POST or None, instance=endereco)
 
     if request.method == 'POST':
-        print("Dados POST:", request.POST)  # Depuração
-        print("Paciente válido:", paciente_form.is_valid())  # Depuração
-        print("Erros do paciente:", paciente_form.errors)  # Depuração
-        print("Endereço válido:", endereco_form.is_valid())  # Depuração
-        print("Erros do endereço:", endereco_form.errors)  # Depuração
-
         if paciente_form.is_valid() and endereco_form.is_valid():
             try:
                 with transaction.atomic():
-                    # Obtém o CPF e email originais
-                    cpf_original = paciente.cpf
-                    email_submetido = paciente_form.cleaned_data['email']
-                    print(f"CPF submetido: {paciente_form.cleaned_data['cpf']}")  # Depuração
-                    print(f"Email submetido: {email_submetido}")  # Depuração
-
-                    # Se o email não mudou, prossegue normalmente
-                    if user and user.email == email_submetido:
-                        print("Email não mudou, prosseguindo")
-                    else:
-                        # Verifica se o novo email já existe em outro User, excluindo o atual
-                        if user and User.objects.filter(email=email_submetido).exclude(id=user.id).exists():
-                            messages.error(request, 'Este e-mail já está em uso por outro usuário. Por favor, use um e-mail diferente.')
-                            return render(request, 'pacientes/paciente_form.html', {
-                                'paciente_form': paciente_form,
-                                'endereco_form': endereco_form,
-                                'paciente': paciente
-                            })
-
-                    # Atualiza o paciente
                     paciente = paciente_form.save(commit=False)
-                    if user:
-                        user.email = email_submetido  # Atualiza o email no User
-                        user.save()
+                    # Garante que o perfil seja o do usuário logado
+                    paciente.perfil = request.user.perfil
+                    # O e-mail é salvo diretamente no campo email do Paciente
+                    paciente.email = paciente_form.cleaned_data['email']
                     paciente.save()
 
-                    # Processa o endereço
                     endereco_data = endereco_form.cleaned_data
-                    if any(endereco_data.values()):
+                    if any(endereco_data.get(key) for key in endereco_data):
                         endereco = endereco_form.save(commit=False)
-                        endereco.usuario = paciente.usuario
                         endereco.save()
                         paciente.endereco = endereco
                     else:
                         if paciente.endereco:
                             paciente.endereco.delete()
                             paciente.endereco = None
+                    paciente.save()
 
-                    print("Paciente salvo com sucesso")
+                    logger.info(f"Paciente ID: {paciente.id} ({paciente.nome}) atualizado com sucesso pelo usuário {request.user.id}")
                     messages.success(request, 'Paciente atualizado com sucesso!')
+                    return redirect('paciente_list')
             except Exception as e:
-                print(f"Erro: {str(e)}")
+                logger.error(f"Erro ao atualizar paciente ID: {paciente_id} pelo usuário {request.user.id}: {str(e)}")
                 messages.error(request, f'Erro ao atualizar paciente: {str(e)}')
-            return redirect('paciente_list')
-    else:
-        print("Renderizando formulário")
-        return render(request, 'pacientes/paciente_form.html', {
-            'paciente_form': paciente_form,
-            'endereco_form': endereco_form,
-            'paciente': paciente
-        })
-
+        else:
+            logger.warning(f"Formulário inválido ao atualizar paciente ID: {paciente_id}. "
+                          f"Erros: {paciente_form.errors}, {endereco_form.errors}")
+            messages.error(request, 'Por favor, corrija os erros no formulário.')
+    
+    logger.debug(f"Renderizando formulário para paciente ID: {paciente_id}")
+    request.session['current_paciente_id'] = str(paciente_id)
     return render(request, 'pacientes/paciente_form.html', {
         'paciente_form': paciente_form,
         'endereco_form': endereco_form,
-        'paciente': paciente
+        'paciente': paciente,
+        'current_paciente': paciente,
     })
 
 
+def is_admin(user):
+    return user.is_authenticated and (user.is_superuser or user.groups.filter(name='Administradores').exists())
+
 @login_required
-@user_passes_test(is_admin, login_url='/pacientes/portal_paciente/')
-def paciente_delete(request, paciente_id):
+@user_passes_test(is_admin, login_url='/edit-perfil-comum/')
+def paciente_inativar(request, paciente_id):
+    if not is_admin(request.user):
+        messages.error(request, 'Acesso negado: apenas administradores podem inativar pacientes. Complete seu perfil para continuar.')
+    
     paciente = get_object_or_404(Paciente, id=paciente_id)
+    if not paciente.perfil:
+        logger.error(f"Paciente ID: {paciente_id} não tem perfil associado")
+        messages.error(request, 'Este paciente não está associado a um perfil.')
+        return redirect('paciente_list')
+    
+    user = paciente.perfil.usuario
+    perfil = paciente.perfil
+
+    # Verifica se o paciente pertence ao usuário logado
+    if user != request.user:
+        logger.warning(f"Usuário {request.user.id} ({request.user.email}) tentou inativar paciente ID: {paciente_id} "
+                      f"associado ao usuário {user.id} ({user.email})")
+        messages.error(request, 'Você não tem permissão para inativar pacientes de outros usuários.')
+        return redirect('paciente_list')
 
     if request.method == 'POST':
         try:
             with transaction.atomic():
-                # Obtém o usuário associado ao paciente
-                user = paciente.usuario
-                if user:
-                    user.delete()  # Deleta o usuário (e o e-mail)
-                else:
-                    messages.warning(request, f"Nenhum usuário associado encontrado para o paciente {paciente.nome}")
+                # Loga informações do paciente antes da inativação
+                logger.debug(f"Tentando inativar paciente ID: {paciente_id} ({paciente.nome}), "
+                             f"perfil PK: {perfil.pk}, usuário ID: {user.id} ({user.email})")
 
-                # Deleta o paciente
-                paciente.delete()
-                messages.success(request, 'Paciente excluído com sucesso!')
+                # Inativa o paciente
+                paciente.ativo = False
+                paciente.save()
+                logger.info(f"Paciente ID: {paciente_id} ({paciente.nome}) inativado com sucesso pelo usuário {request.user.id}")
+                messages.success(request, 'Paciente inativado com sucesso!')
         except Exception as e:
-            messages.error(request, f'Erro ao excluir paciente: {str(e)}')
+            logger.error(f"Erro ao inativar paciente ID: {paciente_id} pelo usuário {request.user.id}: {str(e)}")
+            messages.error(request, f'Erro ao inativar paciente: {str(e)}')
     else:
-        # Para requisições GET (caso o script não use POST), redireciona ou retorna erro
-        messages.error(request, 'Método não permitido. Use POST para excluir.')
-        return redirect('paciente_list')
-
+        logger.warning(f"Método não permitido para inativação do paciente ID: {paciente_id} pelo usuário {request.user.id}")
+        messages.error(request, 'Método não permitido. Use POST para inativar.')
+    
     return redirect('paciente_list')
 
 
 @login_required
 def paciente_list(request):
-    if request.user.groups.filter(name='Pacientes').exists():
-        return redirect('paciente_list')  # Redireciona pacientes para /pacientes/portal_paciente/
-
     try:
         if not request.user.is_superuser:
-            empresa = Empresa.objects.get(usuario=request.user)
-            pacientes = Paciente.objects.filter(empresa=empresa).select_related('usuario', 'endereco', 'convenio')
+            if request.user.groups.filter(name='Pacientes').exists():
+                paciente = Paciente.objects.get(perfil__usuario=request.user)
+                perfil = paciente.perfil
+                admin = perfil.usuario
+                admin_subscription = Subscription.objects.filter(user=admin, status='active').first()
+                if not admin_subscription:
+                    logger.warning(f"Usuário {request.user.id} (Paciente) bloqueado: plano do administrador {admin.id} inativo.")
+                    messages.error(request, 'Acesso bloqueado: o plano do administrador da clínica está inativo.')
+                    return render(request, 'pacientes/paciente_list.html', {
+                        'pacientes': [],
+                        'perfil': perfil,
+                    })
+                logger.info(f"Usuário {request.user.id} (Paciente) associado ao perfil {perfil.nome} (ID: {perfil.usuario.id}).")
+                pacientes = Paciente.objects.filter(perfil=perfil).select_related('perfil__usuario', 'endereco')
+            else:
+                perfil = Perfil.objects.get(usuario=request.user)
+                admin_subscription = Subscription.objects.filter(user=request.user, status='active').first()
+                if not admin_subscription:
+                    logger.warning(f"Usuário {request.user.id} (Administrador) bloqueado: plano inativo.")
+                    messages.error(request, 'Acesso bloqueado: seu plano está inativo.')
+                    return render(request, 'pacientes/paciente_list.html', {
+                        'pacientes': [],
+                        'perfil': perfil,
+                    })
+                logger.info(f"Usuário {request.user.id} (Administrador) associado ao perfil {perfil.nome} (ID: {perfil.usuario.id}).")
+                pacientes = Paciente.objects.filter(perfil=perfil).select_related('perfil__usuario', 'endereco')
+            logger.info(f"Listando {pacientes.count()} pacientes para perfil {perfil.nome} (ID: {perfil.usuario.id}) do usuário {request.user.id}.")
         else:
-            # Superusuário vê todos os pacientes
-            pacientes = Paciente.objects.all().select_related('usuario', 'endereco', 'convenio')
-            empresa = None  # Não associado a uma empresa específica
-    except Empresa.DoesNotExist:
+            pacientes = Paciente.objects.all().select_related('perfil__usuario', 'endereco')
+            perfil = None
+            logger.info(f"Superusuário {request.user.id} listando todos os pacientes.")
+    except Perfil.DoesNotExist:
         if not request.user.is_superuser:
-            messages.error(request, 'Usuário não está associado a uma empresa. Por favor, configure sua empresa.')
+            logger.error(f"Usuário {request.user.id} (Administrador) não está associado a um perfil.")
+            messages.error(request, 'Usuário não está associado a um perfil. Por favor, configure seu perfil.')
             return render(request, 'pacientes/paciente_list.html', {
                 'pacientes': [],
-                'empresa': None,
+                'perfil': None,
             })
-        else:
-            # Superusuário não precisa de empresa
-            pacientes = Paciente.objects.all().select_related('usuario', 'endereco', 'convenio')
-            empresa = None
+    except Paciente.DoesNotExist:
+        logger.error(f"Usuário {request.user.id} no grupo 'Pacientes' mas sem perfil de Paciente.")
+        messages.error(request, 'Perfil de paciente não encontrado.')
+        return render(request, 'pacientes/paciente_list.html', {
+            'pacientes': [],
+            'perfil': None,
+        })
 
     return render(request, 'pacientes/paciente_list.html', {
         'pacientes': pacientes,
-        'empresa': empresa,
+        'perfil': perfil,
     })

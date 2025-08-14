@@ -3,5 +3,4 @@ from .models import ECG
 
 @admin.register(ECG)
 class ECGAdmin(admin.ModelAdmin):
-    list_display = ('paciente', 'medico','data_exame')
-    search_fields = ('paciente', 'medico')
+    list_display = ('paciente', 'data_exame')

@@ -10,40 +10,71 @@
 
 <form class="signup" id="signup_form" method="post" action="{% url 'account_signup' %}">
   {% csrf_token %}
+
+  {# Erros gerais #}
+  {% if form.non_field_errors %}
+    <div class="error-message">
+      {% for error in form.non_field_errors %}
+        <div>{{ error }}</div>
+      {% endfor %}
+    </div>
+  {% endif %}
+
+  {# Campo Email #}
   <div class="form-group{% if form.email.errors %} has-error{% endif %}">
     <label for="id_email">{% trans "E-mail" %}</label>
     <div class="icon-input">
       <span class="material-icons">email</span>
       {{ form.email }}
     </div>
+    {% if form.email.errors %}
+      <div class="error-message">{{ form.email.errors.0 }}</div>
+    {% endif %}
   </div>
+
+  {# Campo Nome de usuário #}
   <div class="form-group{% if form.username.errors %} has-error{% endif %}">
     <label for="id_username">{% trans "Nome de usuário" %}</label>
     <div class="icon-input">
       <span class="material-icons">person</span>
       {{ form.username }}
     </div>
+    {% if form.username.errors %}
+      <div class="error-message">{{ form.username.errors.0 }}</div>
+    {% endif %}
   </div>
+
+  {# Campo Senha #}
   <div class="form-group{% if form.password1.errors %} has-error{% endif %}">
     <label for="id_password1">{% trans "Senha" %}</label>
     <div class="icon-input">
       <span class="material-icons">lock</span>
       {{ form.password1 }}
     </div>
+    {% if form.password1.errors %}
+      <div class="error-message">{{ form.password1.errors.0 }}</div>
+    {% endif %}
     <div class="password-requirements">
       {% trans "A senha deve ter pelo menos 8 caracteres, incluindo pelo menos uma letra maiúscula, uma letra minúscula, um número e um caractere especial." %}
     </div>
   </div>
+
+  {# Campo Confirmar Senha #}
   <div class="form-group{% if form.password2.errors %} has-error{% endif %}">
     <label for="id_password2">{% trans "Confirmar senha" %}</label>
     <div class="icon-input">
       <span class="material-icons">lock</span>
       {{ form.password2 }}
     </div>
+    {% if form.password2.errors %}
+      <div class="error-message">{{ form.password2.errors.0 }}</div>
+    {% endif %}
   </div>
+
   {% if redirect_field_value %}
-  <input type="hidden" name="{{ redirect_field_name }}" value="{{ redirect_field_value }}" />
+    <input type="hidden" name="{{ redirect_field_name }}" value="{{ redirect_field_value }}" />
   {% endif %}
+
   <button class="primaryAction" type="submit">{% trans "Cadastrar" %}</button>
 </form>
 
@@ -105,6 +136,12 @@
 
   .form-group.has-error label {
     color: #d32f2f;
+  }
+
+  .error-message {
+    color: #d32f2f;
+    font-size: 13px;
+    margin-top: 4px;
   }
 
   .password-requirements {

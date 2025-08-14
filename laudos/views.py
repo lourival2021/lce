@@ -1,54 +1,79 @@
 from django.contrib import messages
 from .models import ECG,ECGAutomatico
 from pacientes.models import Paciente
-from usuarios.models import Empresa
-from .forms import ECGForm,LaudoForm
+from .forms import ECGForm,LaudoForm,FormularioPA
 from django.shortcuts import render, redirect, get_object_or_404
 from django.http import HttpResponseRedirect
 from django.urls import reverse
 from django.contrib.auth.decorators import login_required, user_passes_test
 import logging
+from usuarios.models import Subscription,Perfil
+from django.utils import timezone
+import json
+from .models import MedicaoPA
+from django.core.serializers.json import DjangoJSONEncoder
+from .utils import LMS_IMC  # Importar LMS_IMC
+import math
+import pytz
 
 logger = logging.getLogger(__name__)
 
 
 @login_required
-def ecg_form(request):
+def ecg_form(request, id):
     laudos_padrao = ECGAutomatico.objects.all()
+    request.session['current_paciente_id'] = str(id)
+    # Buscar paciente pelo id fornecido na URL
+    paciente = None
+    initial = {}
+    try:
+        paciente = Paciente.objects.get(id=id)
+        initial['paciente'] = paciente
+    except (Paciente.DoesNotExist, ValueError):
+        logger.warning(f"Paciente com ID {id} não encontrado ou inválido")
+        messages.error(request, "Paciente inválido. Selecione um paciente válido.")
+        return redirect('portal_paciente')  # Redireciona se o paciente não for encontrado
+    
+    form = ECGForm(user=request.user, initial=initial)
     
     if request.method == "POST":
-        form = ECGForm(user=request.user, data=request.POST or None, files=request.FILES or None)
+        form = ECGForm(user=request.user, data=request.POST, files=request.FILES)
         if form.is_valid():
             logger.debug("Formulário válido para novo ECG")
             ecg = form.save(commit=False)
             ecg.usuario = request.user
-            # Verificar e salvar o arquivo
             if 'tracado_ecg' in request.FILES:
                 ecg.tracado_ecg = request.FILES['tracado_ecg']
-            ecg.save()  # Salva o objeto, incluindo o arquivo
+            ecg.save()
             logger.debug(f"ECG salvo com laudo: '{ecg.laudo}' e tracado_ecg: '{ecg.tracado_ecg}'")
             messages.success(request, 'ECG criado com sucesso!')
-            return redirect('ecg_detail',id=ecg.id)
+            return redirect('ecg_detail', id=ecg.id)
         else:
             logger.debug(f"Formulário inválido: {form.errors}")
-    else:
-        form = ECGForm(user=request.user)
-        logger.debug("Formulário inicializado para novo ECG")
-
-    return render(request, 'exames/exame_form.html', {
+            # Preservar paciente dos dados do formulário, se disponível
+            if form.cleaned_data.get('paciente'):
+                paciente = form.cleaned_data['paciente']
+    
+    context = {
         'form': form,
-        'laudos_padrao': laudos_padrao
-    })
+        'laudos_padrao': laudos_padrao,
+        'paciente': paciente,
+        'current_paciente': paciente,
+    }
+    return render(request, 'exames/ecg_form.html', context)
 
 
-import csv
-from django.shortcuts import get_object_or_404, render
-from django.http import HttpResponseRedirect
-from django.urls import reverse
-
+@login_required
 def ecg_detail(request, id):
     ecg = get_object_or_404(ECG, pk=id)
-    exames = ECG.objects.filter(usuario=request.user, paciente=id)
+    request.session['current_paciente_id'] = str(id)
+    # Verificar se o paciente está associado
+    if not ecg.paciente:
+        messages.error(request, "Este exame não está associado a um paciente.")
+        return redirect('portal_paciente')
+    
+    # Filtrar exames pelo paciente do ECG, não pelo id do exame
+    exames = ECG.objects.filter(usuario=request.user, paciente=ecg.paciente).select_related('paciente')
 
     if request.method == 'POST' or (not ecg.fc or not ecg.pr or not ecg.qrs or not ecg.qt or not ecg.qtc or not hasattr(ecg, 'eixo_cardiaco')):
         ecg.calcular()
@@ -73,9 +98,9 @@ def ecg_detail(request, id):
         ecg_data['qt'] = f"{ecg.qt:.0f} ms" if ecg.qt else 'Não calculado'
         ecg_data['qtc'] = f"{ecg.qtc:.0f} ms" if ecg.qtc else 'Não calculado'
         ecg_data['eixo_cardiaco'] = getattr(ecg, 'eixo_cardiaco', 'Não determinado')
-        ecg_data['eixo_cardiaco_angulo'] = ecg.eixo_cardiaco_angulo if ecg.eixo_cardiaco_angulo is not None else None  # Passa o valor numérico puro
+        ecg_data['eixo_cardiaco_angulo'] = ecg.eixo_cardiaco_angulo if ecg.eixo_cardiaco_angulo is not None else None
 
-    # Processar traçado ECG 
+    # Processar traçado ECG
     ecg_trace_data = []
 
     if request.method == 'POST':
@@ -84,39 +109,54 @@ def ecg_detail(request, id):
             ecg = form.save(commit=False)
             ecg.calcular()
             ecg.save()
-            return HttpResponseRedirect(reverse('exame_list', args=[id]))
+            # Corrigir redirecionamento para laudo_list com paciente.id
+            return HttpResponseRedirect(reverse('laudo_list', kwargs={'id': ecg.paciente.id}))
     else:
         form = ECGForm(instance=ecg, user=request.user)
 
-    return render(request, 'exames/detail.html', {
+    return render(request, 'exames/ecg_detail.html', {
         'ecg': ecg,
         'ecg_data': ecg_data,
         'form': form,
         'exames': exames,
-        'ecg_trace_data': ecg_trace_data
+        'ecg_trace_data': ecg_trace_data,
+        'paciente': ecg.paciente,  # Adicionado explicitamente
+        'current_paciente': ecg.paciente,
     })
 
 
+
 @login_required
-def ecg_delete(request, exame_id):
+def ecg_inativar(request, exame_id):
     exame = get_object_or_404(ECG, id=exame_id)
     if request.method == 'POST':
-        print(f"Tentando excluir exame: {exame.id}")  # Log para debug
+        logger.debug(f"Tentando inativar exame: {exame.id} para paciente: {exame.paciente.id}")
         try:
-            exame.delete()
-            messages.success(request, 'Exame excluído com sucesso!')
-            return redirect('ecg_list')
+            exame.ativo = False
+            exame.save()
+            messages.success(request, 'Exame inativado com sucesso!')
+            logger.info(f"Exame {exame.id} inativado com sucesso pelo usuário {request.user.id}")
+            return HttpResponseRedirect(reverse('laudo_list', kwargs={'id': exame.paciente.id}))
         except Exception as e:
-            print(f"Erro ao excluir: {e}")  # Log do erro
-            messages.error(request, f'Erro ao excluir exame: {e}')
-            return redirect('ecg_list')
-
+            logger.error(f"Erro ao inativar exame {exame.id}: {str(e)}")
+            messages.error(request, f'Erro ao inativar exame: {str(e)}')
+            return HttpResponseRedirect(reverse('laudo_list', kwargs={'id': exame.paciente.id}))
+    else:
+        logger.warning(f"Método não permitido para inativação do exame {exame.id} pelo usuário {request.user.id}")
+        messages.error(request, 'Método não permitido. Use POST para inativar.')
+        return HttpResponseRedirect(reverse('laudo_list', kwargs={'id': exame.paciente.id}))
+    
 
 @login_required
 def ecg_edit(request, id):
     ecg = get_object_or_404(ECG, pk=id)
+    request.session['current_paciente_id'] = str(id)
+    # Verificar se o paciente está associado
+    if not ecg.paciente:
+        messages.error(request, "Este exame não está associado a um paciente.")
+        return redirect('portal_paciente')
+    
     laudos_padrao = ECGAutomatico.objects.all()
-
     logger.debug(f"Editando ECG ID: {id}, Laudo atual: '{ecg.laudo}'")
 
     if request.method == 'POST':
@@ -129,7 +169,7 @@ def ecg_edit(request, id):
             ecg.usuario = request.user
 
             # Verificar se o campo 'tracado_ecg' deve ser limpo
-            if form.cleaned_data['tracado_ecg'] is False:  # Usuário marcou "Clear"
+            if form.cleaned_data.get('tracado_ecg') is False:  # Usuário marcou "Clear"
                 if ecg.tracado_ecg:  # Se há um arquivo existente
                     ecg.tracado_ecg.delete()  # Remove o arquivo existente
                     ecg.tracado_ecg = None  # Define o campo como None
@@ -146,15 +186,39 @@ def ecg_edit(request, id):
         form = ECGForm(instance=ecg, user=request.user)
         logger.debug(f"Formulário inicializado com laudo: '{form.initial.get('laudo', '')}'")
 
-    return render(request, 'exames/exame_form.html', {'form': form, 'laudos_padrao': laudos_padrao})
+    return render(request, 'exames/ecg_form.html', {
+        'form': form,
+        'laudos_padrao': laudos_padrao,
+        'ecg': ecg,
+        'paciente': ecg.paciente,  # Adicionado para o template
+        'current_paciente': ecg.paciente,
+    })
 
+
+def is_admin(user):
+    if user.groups.filter(name='Pacientes').exists():
+        return False  # Pacientes serão redirecionados
+    return user.groups.filter(name='Administradores').exists()
 
 @login_required
 def ecg_impresso(request, id):
     # Buscar o exame específico pelo pk
     exame = get_object_or_404(ECG, pk=id)
-    empresa = get_object_or_404(Empresa, usuario=request.user)
-    
+
+    # Verifica se o exame pertence ao usuário logado (para não superusuários)
+    if not request.user.is_superuser and exame.usuario != request.user:
+        logger.warning(f"Usuário {request.user.id} ({request.user.email}) tentou acessar ECG ID: {id} "
+                      f"associado ao usuário {exame.usuario.id} ({exame.usuario.email})")
+        messages.error(request, "Você não tem permissão para acessar este exame.")
+        return redirect('ecg_app:portal_paciente')
+
+    try:
+        perfil = request.user.perfil
+    except Perfil.DoesNotExist:
+        logger.error(f"Usuário {request.user.id} não tem perfil associado")
+        messages.error(request, 'Usuário não está associado a um perfil. Por favor, configure seu perfil.')
+        return redirect('edit_perfil_comum')
+
     # Executar o cálculo dinâmico
     exame.calcular()
     exame.save()  # Salva os valores calculados no banco de dados
@@ -162,16 +226,31 @@ def ecg_impresso(request, id):
     # Obter intervalos de referência
     ref_ranges = exame.get_reference_ranges()
 
+    # Preparar informações do médico
+    try:
+        medico_perfil = exame.usuario.perfil
+        medico_nome = medico_perfil.nome
+        medico_cpf = medico_perfil.cpf
+        medico_crm = medico_perfil.crm
+        medico_especialidade = medico_perfil.especialidade.nome if medico_perfil.especialidade else 'Não informado'
+    except Perfil.DoesNotExist:
+        medico_nome = 'Não informado'
+        medico_cpf = 'Não informado'
+        medico_crm = 'Não informado'
+        medico_especialidade = 'Não informado'
+
     # Preparar o contexto com os dados do modelo
     context = {
         'exame': exame,
-        'empresa': empresa,
+        'perfil': perfil,
         'paciente': exame.paciente,
-        'medico': exame.medico,
-        'cpf': exame.medico.cpf,
-        'crm': exame.medico.crm,
-        'convenio': exame.paciente.convenio,
-        'email': empresa.email,
+        'medico_nome': medico_nome,
+        'medico_cpf': medico_cpf,
+        'medico_crm': medico_crm,
+        'medico_especialidade': medico_especialidade,
+        'email': perfil.usuario.email,  # Usa o e-mail do usuário logado
+        'endereco': perfil.endereco,  # Usa o endereço do perfil
+        'logo': perfil.logo,
         'ecg_data': {
             'fc': f"{exame.fc:.0f} bpm" if exame.fc else 'Não calculado',
             'fc_ref': f"{ref_ranges['fc_ref'][0]}-{ref_ranges['fc_ref'][1]} bpm",
@@ -191,51 +270,10 @@ def ecg_impresso(request, id):
             'qtc_method': exame.qtc_method,
             'eixo_cardiaco_angulo': exame.eixo_cardiaco_angulo
         },
-      
     }
 
-    return render(request, 'exames/exame_impresso.html', context)
-
-
-def is_admin(user):
-    if user.groups.filter(name='Pacientes').exists():
-        return False  # Pacientes serão redirecionados
-    return user.groups.filter(name='Administradores').exists()
-
-@login_required
-@user_passes_test(is_admin, login_url='/portal/laudos/')
-def ecg_list(request):
-    if request.user.groups.filter(name='Pacientes').exists():
-        return redirect('portal_paciente')  # Redireciona pacientes para /pacientes/portal_paciente/
-
-    exames = ECG.objects.none()  # Inicializa como queryset vazio
-    try:
-        if not request.user.is_superuser:
-            empresa = Empresa.objects.get(usuario=request.user)
-            exames = ECG.objects.filter(usuario=request.user).select_related('paciente', 'medico')
-            pacientes = Paciente.objects.filter(empresa=empresa).select_related('usuario', 'endereco', 'convenio')
-        else:
-            # Superusuário vê todos os exames e pacientes
-            exames = ECG.objects.all().select_related('paciente', 'medico')
-            pacientes = Paciente.objects.all().select_related('usuario', 'endereco', 'convenio')
-            empresa = None  # Não associado a uma empresa específica
-    except Empresa.DoesNotExist:
-        if not request.user.is_superuser:
-            messages.error(request, 'Usuário não está associado a uma empresa. Por favor, configure sua empresa.')
-            exames = ECG.objects.none()
-            pacientes = []
-            empresa = None
-        else:
-            # Superusuário não precisa de empresa
-            exames = ECG.objects.all().select_related('paciente', 'medico')
-            pacientes = Paciente.objects.all().select_related('usuario', 'endereco', 'convenio')
-            empresa = None
-
-    return render(request, 'exames/exame_list.html', {
-        'pacientes': pacientes,
-        'empresa': empresa,
-        'exames': exames,
-    })
+    logger.debug(f"Renderizando ECG impresso para exame ID: {id}, usuário: {request.user.id}")
+    return render(request, 'exames/ecg_impresso.html', context)
 
 ############################################################################
 
@@ -243,6 +281,7 @@ def ecg_list(request):
 def ecgautomatico_list(request):
     laudos = ECGAutomatico.objects.filter(usuario=request.user)
     return render(request, 'exames/laudo_list.html', {'laudos': laudos})
+
 
 @login_required
 def ecgautomatico_form(request):
@@ -258,6 +297,7 @@ def ecgautomatico_form(request):
     else:
         form = LaudoForm()
     return render(request, 'exames/laudo_form.html', {'form': form,'laudos': laudos})
+
 
 @login_required
 def ecgautomatico_edit(request, id):
@@ -277,6 +317,7 @@ def ecgautomatico_edit(request, id):
 
     return render(request, 'exames/laudo_form.html', {'form': form})
 
+
 @login_required
 def ecgautomatico_delete(request, laudo_id):
     laudo = get_object_or_404(ECGAutomatico, id=laudo_id)
@@ -291,75 +332,211 @@ def ecgautomatico_delete(request, laudo_id):
 
 #########################################################################
 
-@login_required
-def portal_paciente(request):
-    try:
-        paciente = Paciente.objects.get(usuario=request.user)
-        laudos = ECG.objects.filter(paciente=paciente)
-   
-        return render(request, 'exames/portal_paciente.html', {
-            'paciente': paciente,
-            'laudos': laudos,
-            'empresa': paciente.empresa,
-        })
-    except Paciente.DoesNotExist:
-        messages.error(request, 'Você não está registrado como paciente.')
-        return render(request, 'exames/portal_paciente.html', {
-            'paciente': None,
-            'laudos': [],
-            'empresa': None,
-        })
+fuso_sp = pytz.timezone('America/Sao_Paulo')
+logger = logging.getLogger(__name__)
 
+def is_admin(user):
+    if user.groups.filter(name='Pacientes').exists():
+        return False  # Pacientes serão redirecionados
+    return user.groups.filter(name='Administradores').exists()
 
 @login_required
-def portal_paciente_impresso(request, id):
+def laudo_list(request, id):
+    if request.user.groups.filter(name='Pacientes').exists():
+        logger.debug(f"Usuário {request.user.id} redirecionado: pertence ao grupo 'Pacientes'")
+        return redirect('ecg_app:portal_paciente')
+
+    # Carrega o paciente
+    paciente = get_object_or_404(Paciente, id=id)
+
+    # Verifica se o paciente pertence ao usuário logado (para não superusuários)
+    if not request.user.is_superuser and paciente.perfil.usuario != request.user:
+        logger.warning(f"Usuário {request.user.id} ({request.user.email}) tentou acessar laudos do paciente ID: {id} "
+                      f"associado ao usuário {paciente.perfil.usuario.id} ({paciente.perfil.usuario.email})")
+        messages.error(request, "Você não tem permissão para acessar os laudos deste paciente.")
+        return redirect('ecg_app:portal_paciente')
+
+    # Inicializar variáveis
+    exames = ECG.objects.none()
+    medicoes_pa = MedicaoPA.objects.none()
+    pacientes = []
+
+    # Filtrar dados com base no tipo de usuário
     try:
-        paciente = Paciente.objects.get(usuario=request.user)
-        exame = get_object_or_404(ECG, pk=id, paciente=paciente)
-        empresa = paciente.empresa if paciente.empresa else None
-        
-        exame.calcular()
-        exame.save()
+        if not request.user.is_superuser:
+            perfil = request.user.perfil
+            exames = ECG.objects.filter(usuario=request.user, paciente=paciente).select_related('paciente').order_by('data_exame')
+            medicoes_pa = MedicaoPA.objects.filter(paciente=paciente).select_related('paciente').order_by('criado_em')
+            pacientes = Paciente.objects.filter(perfil__usuario=request.user).select_related('perfil__usuario', 'endereco')
+        else:
+            exames = ECG.objects.filter(paciente=paciente).select_related('paciente').order_by('data_exame')
+            medicoes_pa = MedicaoPA.objects.filter(paciente=paciente).select_related('paciente').order_by('criado_em')
+            pacientes = Paciente.objects.all().select_related('perfil__usuario', 'endereco')
+    except Perfil.DoesNotExist:
+        if not request.user.is_superuser:
+            logger.error(f"Usuário {request.user.id} não tem perfil associado")
+            messages.error(request, 'Usuário não está associado a um perfil. Por favor, configure seu perfil.')
+            pacientes = []
+        else:
+            exames = ECG.objects.filter(paciente=paciente).select_related('paciente').order_by('data_exame')
+            medicoes_pa = MedicaoPA.objects.filter(paciente=paciente).select_related('paciente').order_by('criado_em')
+            pacientes = Paciente.objects.all().select_related('perfil__usuario', 'endereco')
 
-        ref_ranges = exame.get_reference_ranges()
+    # Dados para o gráfico de ECG
+    ecg_data = {
+        'datas': [exame.data_exame.strftime("%Y-%m-%d") for exame in exames],
+        'fc': [exame.fc for exame in exames],
+        'pr': [exame.pr for exame in exames],
+        'qrs': [exame.qrs for exame in exames],
+        'qtc': [exame.qtc for exame in exames]
+    }
 
-        context = {
-            'exame': exame,
-            'empresa': empresa,
-            'paciente': exame.paciente,
-            'medico': exame.medico,
-            'cpf': exame.medico.cpf if exame.medico else 'Não informado',
-            'crm': exame.medico.crm if exame.medico else 'Não informado',
-            'ecg_data': {
-                'fc': f"{exame.fc:.0f} bpm" if exame.fc else 'Não calculado',
-                'fc_ref': f"{ref_ranges['fc_ref'][0]}-{ref_ranges['fc_ref'][1]} bpm",
-                'fc_status': exame.get_status(exame.fc, ref_ranges['fc_ref']),
-                'pr': f"{exame.pr:.0f} ms" if exame.pr else 'Não calculado',
-                'pr_ref': f"{ref_ranges['pr_ref'][0]}-{ref_ranges['pr_ref'][1]} ms",
-                'pr_status': exame.get_status(exame.pr, ref_ranges['pr_ref']),
-                'qrs': f"{exame.qrs:.0f} ms" if exame.qrs else 'Não calculado',
-                'qrs_ref': f"{ref_ranges['qrs_ref'][0]}-{ref_ranges['qrs_ref'][1]} ms",
-                'qrs_status': exame.get_status(exame.qrs, ref_ranges['qrs_ref']),
-                'qt': f"{exame.qt:.0f} ms" if exame.qt else 'Não calculado',
-                'qt_ref': '—',
-                'qt_status': 'nao-calculado',
-                'qtc': f"{exame.qtc:.0f} ms" if exame.qtc else 'Não calculado',
-                'qtc_ref': f"{ref_ranges['qtc_ref'][0]}-{ref_ranges['qtc_ref'][1]} ms",
-                'qtc_status': exame.get_status(exame.qtc, ref_ranges['qtc_ref']),
-                'qtc_method': exame.qtc_method,
-                'eixo_cardiaco_angulo': exame.eixo_cardiaco_angulo
-            },
-            'convenio': 'LABORATORIO MARECHAL',
-        }
+    # Dados para os gráficos de PA e IMC
+    pa_imc_data = {
+        'datas': [],
+        'pa_sistolica': [],
+        'pa_diastolica': [],
+        'imc': [],
+        'classificacoes_imc': [],
+        'faixas_imc': {'abaixo_peso': [], 'normal': [], 'sobrepeso': [], 'obesidade': []}
+    }
 
-        return render(request, 'exames/exame_impresso.html', context)
+    fuso_sp = timezone.get_fixed_timezone(-180)  # -3 horas para São Paulo
+    for medicao in medicoes_pa:
+        pa_imc_data['datas'].append(medicao.criado_em.astimezone(fuso_sp).strftime('%Y-%m-%dT%H:%M'))
+        pa_imc_data['pa_sistolica'].append(medicao.pa_sistolica)
+        pa_imc_data['pa_diastolica'].append(medicao.pa_diastolica)
+
+        # Calcular IMC se peso e altura estiverem disponíveis
+        if medicao.peso and medicao.altura:
+            altura_m = medicao.altura / 100
+            imc_valor = medicao.peso / (altura_m ** 2)
+            pa_imc_data['imc'].append(round(imc_valor, 2))
+
+            # Obter valores de referência para faixas de IMC
+            idade_meses = round(medicao.idade * 12)
+            try:
+                if medicao.sexo in LMS_IMC and idade_meses in LMS_IMC[medicao.sexo]:
+                    lms = LMS_IMC[medicao.sexo][idade_meses]
+                    L, M, S = lms['L'], lms['M'], lms['S']
+
+                    def imc_percentil(z):
+                        if L != 0:
+                            return M * ((1 + L * S * z) ** (1 / L))
+                        else:
+                            return M * math.exp(S * z)
+
+                    pa_imc_data['faixas_imc']['abaixo_peso'].append(round(imc_percentil(-1.645), 2))
+                    pa_imc_data['faixas_imc']['normal'].append(round(imc_percentil(1.036), 2))
+                    pa_imc_data['faixas_imc']['sobrepeso'].append(round(imc_percentil(1.645), 2))
+                    pa_imc_data['faixas_imc']['obesidade'].append(round(imc_percentil(1.645), 2))
+                    logger.debug(f"IMC faixas calculadas para idade {idade_meses} meses, sexo {medicao.sexo}: {pa_imc_data['faixas_imc']}")
+                else:
+                    raise KeyError(f"Dados LMS não encontrados para sexo {medicao.sexo}, idade {idade_meses} meses")
+            except KeyError as e:
+                logger.warning(f"Erro ao acessar LMS_IMC: {e}")
+                pa_imc_data['imc'].append(None)
+                pa_imc_data['faixas_imc']['abaixo_peso'].append(None)
+                pa_imc_data['faixas_imc']['normal'].append(None)
+                pa_imc_data['faixas_imc']['sobrepeso'].append(None)
+                pa_imc_data['faixas_imc']['obesidade'].append(None)
+                pa_imc_data['classificacoes_imc'].append("-")
+        else:
+            logger.warning(f"Medição sem peso ou altura: peso={medicao.peso}, altura={medicao.altura}")
+            pa_imc_data['imc'].append(None)
+            pa_imc_data['faixas_imc']['abaixo_peso'].append(None)
+            pa_imc_data['faixas_imc']['normal'].append(None)
+            pa_imc_data['faixas_imc']['sobrepeso'].append(None)
+            pa_imc_data['faixas_imc']['obesidade'].append(None)
+            pa_imc_data['classificacoes_imc'].append("-")
+
+        pa_imc_data['classificacoes_imc'].append(classificar_imc_pediatrico(medicao.percentil_imc))
+
+    context = {
+        'ecg_data': json.dumps(ecg_data, cls=DjangoJSONEncoder),
+        'pa_imc_data': json.dumps(pa_imc_data, cls=DjangoJSONEncoder),
+        'pacientes': pacientes,
+        'exames': exames,
+        'medicoes_pa': medicoes_pa,
+        'current_paciente': paciente,
+    }
+
+    logger.debug(f"Dados enviados para o template: ecg_data={context['ecg_data']}, pa_imc_data={context['pa_imc_data']}")
+    return render(request, 'exames/ecg_list.html', context)
+
+############################################################################
+from .utils import calcular_percentil_imc
+from .utils import calcular_percentil_pa
+from .utils import classificar_imc_pediatrico
+
+@login_required
+@user_passes_test(is_admin, login_url='/portal/laudos/')
+def medpa_form(request, id):
+    try:
+        paciente = Paciente.objects.get(id=id)
     except Paciente.DoesNotExist:
-        messages.error(request, 'Você não está registrado como paciente.')
-        return redirect('portal_paciente')
-    except ECG.DoesNotExist:
-        messages.error(request, 'Exame não encontrado ou você não tem permissão para acessá-lo.')
+        messages.error(request, "Paciente não encontrado.")
         return redirect('portal_paciente')
     
+    formulario = FormularioPA()
+    context = {
+        'current_paciente': paciente,
+        'formulario': formulario,
+    }
+    
+    if request.method == 'POST':
+        formulario = FormularioPA(request.POST)
+        if formulario.is_valid():
+            medicao = formulario.save(commit=False)
+            medicao.paciente = paciente
+            
+            # Calcular percentis de pressão arterial
+            percentil_altura, percentil_sistolica, percentil_diastolica = calcular_percentil_pa(
+                medicao.idade,
+                medicao.sexo,
+                medicao.pa_sistolica,
+                medicao.pa_diastolica,
+                medicao.altura
+            )
+            
+            # Calcular percentil de IMC (se peso foi fornecido)
+            if medicao.peso:
+                imc, percentil_imc = calcular_percentil_imc(
+                    medicao.idade,
+                    medicao.sexo,
+                    medicao.peso,
+                    medicao.altura
+                )
+                medicao.percentil_imc = percentil_imc
+            else:
+                imc, percentil_imc = None, None
+            
+            medicao.imc = imc  # <--- Salva o valor do IMC
+            medicao.percentil_altura = percentil_altura
+            medicao.percentil_sistolica = percentil_sistolica
+            medicao.percentil_diastolica = percentil_diastolica
+            medicao.save()
+            return redirect('laudo_list', id=paciente.id)
+    
+    return render(request, 'exames/medpa_form.html', context)
 
-#######################################################################
+#########################################################################
 
+@login_required
+@user_passes_test(is_admin, login_url='/portal/laudos/')
+def inativar_medicao(request, medicao_id):
+    medicao = get_object_or_404(MedicaoPA, id=medicao_id)
+    if request.method == 'POST':
+        paciente_id = medicao.paciente.id
+        logger.debug(f"Tentando inativar medição PA: {medicao.id} para paciente: {paciente_id}")
+        try:
+            medicao.ativo = False
+            medicao.save()
+            messages.success(request, 'Medição inativada com sucesso!')
+            logger.info(f"Medição PA {medicao.id} inativada com sucesso pelo usuário {request.user.id}")
+            return redirect('laudo_list', id=paciente_id)
+        except Exception as e:
+            logger.error(f"Erro ao inativar medição PA {medicao.id}: {str(e)}")
+            messages.error(request, f'Erro ao inativar medição: {str(e)}')
+            return redirect('laudo_list', id=paciente_id)
+    return render(request, 'exames/inativar_medicao.html', {'medicao': medicao})

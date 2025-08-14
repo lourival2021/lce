@@ -1,0 +1,181 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="subscription-form-container">
+    <h2 class="text-center mb-4">Escolha seu Plano</h2>
+
+    {% with subscription=subscription %}
+        {% if subscription and subscription.trial_active %}
+            <p class="text-center">Você está no período de teste grátis até {{ subscription.expiry_date|date:"d/m/Y" }}.</p>
+            <p class="text-center">Deseja fazer upgrade agora?</p>
+        {% elif subscription and subscription.status == 'inactive' %}
+            {% if message %}
+                <p class="text-center alert alert-warning">{{ message }}</p>
+            {% else %}
+                <p class="text-center alert alert-warning">Seu plano free expirou. Assine um plano pago para continuar.</p>
+            {% endif %}
+        {% elif subscription and subscription.status == 'active' %}
+            <p class="text-center">Seu plano está ativo até {{ subscription.expiry_date|date:"d/m/Y" }}.</p>
+        {% else %}
+            <p class="text-center">Bem-vindo! Escolha um plano para começar a usar o LCE.</p>
+        {% endif %}
+    {% endwith %}
+
+    <div class="cards-container">
+        <!-- Plano Free (informacional apenas) -->
+        <div class="plan-card" data-plan="free">
+            <h3>Free</h3>
+            <p class="price">R$ 0,00</p>
+            <p>Plano gratuito com funcionalidades limitadas.</p>
+            <p class="text-muted">Ativado automaticamente no registro.</p>
+        </div>
+
+        <div class="plan-card" data-plan="monthly">
+            <h3>Mensal</h3>
+            <p class="price">R$ 49,99</p>
+            <p>Assinatura mensal com renovação automática.</p>
+            <button class="select-plan" data-plan="monthly">Selecionar Mensal</button>
+        </div>
+
+        <div class="plan-card" data-plan="annual">
+            <h3>Anual</h3>
+            <p class="price">R$ 499,99</p>
+            <p>Economize com a assinatura anual!</p>
+            <button class="select-plan" data-plan="annual">Selecionar Anual</button>
+        </div>
+    </div>
+
+    <p class="text-center mt-4">Já possui uma assinatura free ativa automaticamente ao se registrar.</p>
+
+    {% with subscription=subscription %}
+        {% if subscription and subscription.trial_active %}
+            <a href="{% url 'dashboard' %}" class="continue-link">Continuar com Teste Grátis</a>
+        {% elif subscription and subscription.status == 'active' %}
+            <a href="{% url 'dashboard' %}" class="continue-link">Voltar ao Início</a>
+        {% elif subscription and subscription.status == 'inactive' %}
+            <!-- Nenhum link para evitar confusão; o usuário deve escolher um plano -->
+        {% endif %}
+    {% endwith %}
+</div>
+
+<script>
+    document.querySelectorAll('.select-plan').forEach(button => {
+        button.addEventListener('click', function () {
+            const planType = this.dataset.plan;
+            const csrfToken = document.querySelector('[name=csrfmiddlewaretoken]')?.value;
+
+            fetch("{% url 'subscription_create' %}", {
+                method: "POST",
+                headers: {
+                    'Content-Type': 'application/x-www-form-urlencoded',
+                    'X-CSRFToken': csrfToken
+                },
+                body: 'plan_type=' + encodeURIComponent(planType)
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.redirect_url) {
+                    window.location.href = data.redirect_url;
+                } else if (data.error) {
+                    alert(data.error);
+                } else {
+                    alert("Erro inesperado.");
+                }
+            })
+            .catch(error => {
+                alert("Erro ao processar: " + error.message);
+            });
+        });
+    });
+</script>
+
+<style>
+    .subscription-form-container {
+        max-width: 900px;
+        margin: 0 auto;
+        padding: 40px 20px;
+        font-family: 'Segoe UI', sans-serif;
+    }
+
+    .cards-container {
+        display: flex;
+        gap: 20px;
+        justify-content: center;
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        padding: 20px 0;
+        max-width: 100vw;
+        box-sizing: border-box;
+        margin-top: 20px;
+    }
+
+    .plan-card {
+        background: #fff;
+        border: 1px solid #ddd;
+        border-radius: 16px;
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+        padding: 30px;
+        text-align: center;
+        flex: 1 1 0;
+        max-width: 300px;
+        min-width: 250px;
+        box-sizing: border-box;
+        transition: transform 0.3s ease;
+    }
+
+    .plan-card:hover {
+        transform: translateY(-5px);
+        border-color: #007BFF;
+    }
+
+    .plan-card h3 {
+        font-size: 1.5rem;
+        margin-bottom: 10px;
+    }
+
+    .plan-card .price {
+        font-size: 1.25rem;
+        color: #28a745;
+        font-weight: bold;
+        margin: 10px 0;
+    }
+
+    .plan-card p {
+        color: #555;
+        margin-bottom: 20px;
+    }
+
+    .select-plan {
+        background-color: #007BFF;
+        color: white;
+        border: none;
+        padding: 12px 20px;
+        font-size: 1rem;
+        border-radius: 8px;
+        cursor: pointer;
+        transition: background-color 0.3s ease;
+    }
+
+    .select-plan:hover {
+        background-color: #0056b3;
+    }
+
+    .continue-link {
+        display: block;
+        margin-top: 30px;
+        color: #007BFF;
+        text-align: center;
+        text-decoration: none;
+        font-weight: bold;
+    }
+
+    .continue-link:hover {
+        text-decoration: underline;
+    }
+</style>
+
+<form style="display: none;">
+    {% csrf_token %}
+</form>
+{% endblock %}
+

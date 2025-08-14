@@ -1,0 +1,106 @@
+{% extends "account/base.html" %}
+
+{% block content %}
+    <div class="subscription-form-container">
+        <h2>Escolha seu Plano</h2>
+        {% with subscription=request.user.subscriptions.first %}
+            {% if subscription and subscription.trial_active %}
+                <p>Você está no período de teste grátis de 7 dias. Pode continuar usando todas as funcionalidades até {{ subscription.expiry_date|date:"d/m/Y" }}.</p>
+                <p>Deseja fazer upgrade agora?</p>
+            {% elif subscription %}
+                <p>Seu período de teste grátis expirou ou você optou pelo plano Free com acesso limitado. Faça upgrade para continuar usando todas as funcionalidades!</p>
+            {% else %}
+                <p>Bem-vindo! Escolha um plano para começar a usar o LCE.</p>
+            {% endif %}
+        {% endwith %}
+
+        <form id="subscription-form" method="POST" action="{% url 'subscription_create' %}">
+            {% csrf_token %}
+            <select name="plan_type" id="plan_type">
+                <option value="monthly">Mensal - R$100,00</option>
+                <option value="annual">Anual - R$499,00</option>
+            </select>
+            <p>Já possui uma assinatura free ativa automaticamente ao se registrar.</p>
+            <button type="submit">Selecionar Plano</button>
+        </form>
+
+        {% with subscription=request.user.subscriptions.first %}
+            {% if subscription and subscription.trial_active %}
+                <a href="{% url 'dashboard' %}" class="continue-link">Continuar com Teste Grátis</a>
+            {% elif subscription %}
+                <a href="{% url 'dashboard' %}" class="continue-link">Voltar ao Início (Acesso Limitado)</a>
+            {% endif %}
+        {% endwith %}
+
+        <script>
+            document.getElementById('subscription-form').addEventListener('submit', function(e) {
+                e.preventDefault();
+                const plan_type = document.getElementById('plan_type').value;
+                const csrfToken = document.querySelector('[name=csrfmiddlewaretoken]').value;
+
+                fetch("{% url 'subscription_create' %}", {
+                    method: "POST",
+                    headers: {
+                        'Content-Type': 'application/x-www-form-urlencoded',
+                        'X-CSRFToken': csrfToken
+                    },
+                    body: 'plan_type=' + encodeURIComponent(plan_type)
+                })
+                .then(response => {
+                    if (!response.ok) {
+                        throw new Error(`Erro HTTP: ${response.status} - ${response.statusText}`);
+                    }
+                    return response.json();
+                })
+                .then(data => {
+                    if (data.redirect_url) {
+                        window.location.href = data.redirect_url;
+                    } else if (data.error) {
+                        alert(data.error);
+                    } else {
+                        alert("Erro inesperado ao processar o plano.");
+                    }
+                })
+                .catch(error => {
+                    console.error("Erro na requisição:", error);
+                    alert("Ocorreu um erro ao tentar processar o plano. Verifique sua conexão ou contate o suporte. Detalhes: " + error.message);
+                });
+            });
+        </script>
+    </div>
+
+    <style>
+        .subscription-form-container {
+            max-width: 600px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+        h1 {
+            color: #333;
+            text-align: center;
+        }
+        p {
+            color: #666;
+            text-align: center;
+        }
+        select, button {
+            padding: 10px;
+            margin: 5px 0;
+            width: 100%;
+            max-width: 300px;
+            display: block;
+            margin-left: auto;
+            margin-right: auto;
+        }
+        .continue-link {
+            display: block;
+            margin-top: 10px;
+            color: #007BFF;
+            text-align: center;
+            text-decoration: none;
+        }
+        .continue-link:hover {
+            text-decoration: underline;
+        }
+    </style>
+{% endblock %}

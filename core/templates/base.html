@@ -106,6 +106,17 @@
       font-size: 1.2em; /* Ajuste o tamanho do texto, se desejar */
       color: #3878d8; /* Define uma cor preta para o texto por padrão */
     }
+
+    /* Estilo para mensagens de expiração */
+    .message-container {
+      text-align: center;
+      margin: 10px 0;
+      padding: 10px;
+      background-color: #ffebee; /* Fundo vermelho claro */
+      border: 1px solid #ef5350; /* Borda vermelha */
+      border-radius: 4px;
+      color: #d32f2f; /* Texto vermelho escuro */
+    }
   </style>
 </head>
 
@@ -118,17 +129,22 @@
       <li class="nav-item">
         <a class="nav-link" data-widget="pushmenu" href="#" role="button"><i class="fas fa-bars"></i></a>
       </li>
+      <li class="nav-item patient-info">
+        {% if current_paciente %}
+          {{ current_paciente.nome }} - {{ current_paciente.cpf }}
+        {% else %}
+   
+        {% endif %}
+      </li>
     </ul>
     <ul class="navbar-nav ml-auto">
       <li class="nav-item dropdown no-arrow">
         <a class="nav-link dropdown-toggle" href="#" id="userDropdown" role="button" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
-         
           {% if perfil and perfil.foto %}
             <img src="{{ perfil.foto.url }}" alt="" class="img-fluid">
           {% else %}
             <img src="" alt="" class="img-fluid">
           {% endif %}
-
           <span class="user-name d-none d-lg-inline">{{ request.user.username }}</span>
         </a>
         <div class="dropdown-menu dropdown-menu-right shadow animated--grow-in" aria-labelledby="userDropdown">
@@ -165,6 +181,16 @@
     </div>
   </div>
 
+  <!-- Mensagens de expiração -->
+  {% if messages %}
+    <div class="message-container">
+      {% for message in messages %}
+        <p>{{ message }}</p>
+      {% endfor %}
+    </div>
+  {% endif %}
+
+  <!-- Main Sidebar Container -->
   <!-- Main Sidebar Container -->
   <aside class="main-sidebar sidebar-primary elevation-4">
     <!-- Brand Logo -->
@@ -178,29 +204,19 @@
       <!-- Sidebar Menu -->
       <nav class="mt-2">
         <ul class="nav nav-pills nav-sidebar flex-column" data-widget="treeview" role="menu" data-accordion="false">
-         
-            <li class="nav-item">
-              <a href="{% url 'dashboard' %}" class="nav-link active">
-                <i class="fas fa-home nav-icon"></i>
-                <p>Início</p>
-              </a>
-            </li>
-          {% if not request.user|is_in_group:'Pacientes' %}
-            <li class="nav-item">
-              <a href="{% url 'medico_list' %}" class="nav-link">
-                <i class="fas fa-user-md nav-icon"></i>
-                <p>Médicos</p>
-              </a>
-            </li>
-          {% endif %}
+          <li class="nav-item">
+            <a href="{% url 'dashboard' %}" class="nav-link active">
+              <i class="fas fa-home nav-icon"></i>
+              <p>Início</p>
+            </a>
+          </li>
           {% if not request.user|is_in_group:'Pacientes' %}
             <li class="nav-item">
               <a href="{% url 'paciente_list' %}" class="nav-link">
-                <i class="fas fa-user nav-icon"></i>
+                <i class="fas fa-users nav-icon"></i>
                 <p>Pacientes</p>
               </a>
             </li>
-        
             <li class="nav-item">
               <a href="{% url 'especialidade_list' %}" class="nav-link">
                 <i class="fas fa-stethoscope nav-icon"></i>
@@ -208,58 +224,42 @@
               </a>
             </li>
             <li class="nav-item">
-              <a href="{% url 'convenio_list' %}" class="nav-link">
-                <i class="fas fa-handshake nav-icon"></i>
-                <p>Convênios</p>
+              <a href="{% url 'ecgautomatico_list' %}" class="nav-link">
+                <i class="fas fa-heartbeat nav-icon"></i>
+                <p>ECG Padrões</p>
               </a>
             </li>
           {% endif %}
-          
-              <li class="nav-item has-treeview">
-                <a href="#" class="nav-link">
-                  <i class="fas fa-file-medical nav-icon"></i>
-                  <p>Laudos<i class="right fas fa-angle-left"></i></p>
+          <li class="nav-item has-treeview">
+            <a href="#" class="nav-link">
+              <i class="fas fa-cogs nav-icon"></i>
+              <p>Configurações<i class="right fas fa-angle-left"></i></p>
+            </a>
+            <ul class="nav nav-treeview">
+              <li class="nav-item">
+                <a href="{% url 'account_email' %}" class="nav-link">
+                  <i class="fas fa-user-cog nav-icon"></i>
+                  <p>Contas</p>
                 </a>
-                <ul class="nav nav-treeview">
-                  <li class="nav-item">
-                    <a href="{% url 'ecg_list' %}" class="nav-link">
-                      <i class="fas fa-heartbeat nav-icon"></i>
-                      <p>ECG</p>
-                    </a>
-                  </li>
+              </li>
+            </ul>
+          </li>
           {% if not request.user|is_in_group:'Pacientes' %}
-                <li class="nav-item">
-                  <a href="{% url 'ecgautomatico_list' %}" class="nav-link">
-                    <i class="fas fa-robot nav-icon"></i>
-                    <p>ECG Padrões</p>
-                  </a>
-                </li>
-          {% endif %}
-              </ul>
-            </li>
             <li class="nav-item has-treeview">
               <a href="#" class="nav-link">
-                <i class="fas fa-cogs nav-icon"></i>
-                <p>Configurações<i class="right fas fa-angle-left"></i></p>
+                <i class="fas fa-info-circle nav-icon"></i>
+                <p>Informações<i class="right fas fa-angle-left"></i></p>
               </a>
               <ul class="nav nav-treeview">
-          {% if not request.user|is_in_group:'Pacientes' %}
                 <li class="nav-item">
-                  <a href="{% url 'empresa_setup' %}" class="nav-link">
-                    <i class="fas fa-building nav-icon"></i>
-                    <p>Empresa</p>
+                  <a href="{% url 'planos' %}" class="nav-link">
+                    <i class="fas fa-file-alt nav-icon"></i>
+                    <p>Planos completos</p>
                   </a>
                 </li>
-          
-                <li class="nav-item">
-                  <a href="{% url 'account_email' %}" class="nav-link">
-                    <i class="fas fa-user-cog nav-icon"></i>
-                    <p>Contas</p>
-                  </a>
-                </li>
-          {% endif %}
               </ul>
             </li>
+          {% endif %}
         </ul>
       </nav>
     </div>

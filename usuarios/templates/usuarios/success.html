@@ -1,0 +1,60 @@
+{% extends "account/base.html" %}
+
+{% block content %}
+    <div class="success-container">
+        <h2>Assinatura Concluída!</h2>
+        <p>Obrigado por escolher o LCE. Sua assinatura foi ativada e você agora tem acesso completo às funcionalidades.</p>
+        {% if subscription %}
+            <div class="details">
+                <p>Detalhes da assinatura:</p>
+                <p>Plano: {{ subscription.plan_type|title }}</p>
+                <p>Válido até: {{ subscription.expiry_date|date:"d/m/Y" }}</p>
+                {% if subscription.created_at %}
+                    <p>Criado em: {{ subscription.created_at|date:"d/m/Y H:i" }}</p>
+                {% endif %}
+                {% if installments %}
+                    <p>Pagamento parcelado em {{ installments }} vezes (R$ {{ installment_amount|default:"não disponível" }} por parcela).</p>
+                {% else %}
+                    <p>Pagamento à vista ou parcelamento não disponível.</p>
+                {% endif %}
+            </div>
+        {% else %}
+            <p class="error">Não foi possível carregar os detalhes da assinatura. Pode ser que a ativação ainda não tenha sido processada. <a href="{% url 'support' %}">Entre em contato com o suporte</a> ou tente novamente mais tarde.</p>
+        {% endif %}
+        <p><a href="{% url 'account_login' %}">Voltar ao login</a></p>
+    </div>
+{% endblock %}
+
+{% block extra_styles %}
+    <style>
+        .success-container {
+            text-align: center;
+            margin-top: 50px;
+        }
+        h2 {
+            color: #2ecc71;
+        }
+        p {
+            font-size: 1.2em;
+        }
+        .details {
+            margin: 20px 0;
+            padding: 10px;
+            background-color: #fff;
+            border-radius: 5px;
+            display: inline-block;
+        }
+        a {
+            color: #3498db;
+            text-decoration: none;
+            font-weight: bold;
+        }
+        a:hover {
+            text-decoration: underline;
+        }
+        .error {
+            color: #e74c3c;
+            font-weight: bold;
+        }
+    </style>
+{% endblock %}

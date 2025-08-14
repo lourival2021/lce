@@ -1,6 +1,35 @@
 from django.db import models
 from django.contrib.auth.models import User
 import uuid
+from django.core.exceptions import ValidationError
+import re
+
+def validate_cpf(value):
+    """
+    Valida se o CPF é válido de acordo com os dígitos verificadores.
+    """
+    # Remove qualquer caractere que não seja número
+    cpf = re.sub(r'[^0-9]', '', value)
+
+    # Verifica se tem 11 dígitos
+    if len(cpf) != 11:
+        raise ValidationError('CPF deve conter exatamente 11 dígitos numéricos.')
+
+    # Verifica se todos os dígitos são iguais (ex: 11111111111)
+    if cpf == cpf[0] * 11:
+        raise ValidationError('CPF inválido.')
+
+    # Cálculo dos dois dígitos verificadores
+    def calcular_digito(cpf_parcial):
+        soma = sum(int(digito) * peso for digito, peso in zip(cpf_parcial, range(len(cpf_parcial)+1, 1, -1)))
+        resto = soma % 11
+        return '0' if resto < 2 else str(11 - resto)
+
+    primeiro_digito = calcular_digito(cpf[:9])
+    segundo_digito = calcular_digito(cpf[:9] + primeiro_digito)
+
+    if cpf[-2:] != primeiro_digito + segundo_digito:
+        raise ValidationError('CPF inválido.')
 
 
 ESTADOS_BR = [
@@ -33,9 +62,10 @@ ESTADOS_BR = [
     ('TO', 'Tocantins'),
 ]
 
+
 class Endereco(models.Model):
     rua = models.CharField(max_length=100)
-    numero = models.CharField(max_length=10)
+    numero = models.CharField(max_length=10, blank=True, null=True)  # Campo opcional
     bairro = models.CharField(max_length=100)
     cidade = models.CharField(max_length=100)
     estado = models.CharField(max_length=2, choices=ESTADOS_BR)
@@ -53,13 +83,12 @@ class Endereco(models.Model):
 # Classe abstrata base
 class Pessoa(models.Model):
     nome = models.CharField(max_length=100)
+    nome_social = models.CharField(max_length=100, blank=True, null=True, verbose_name="Nome Social")
     telefone = models.CharField(max_length=20)
-    email = models.EmailField(unique=True)
-    usuario = models.ForeignKey(User, on_delete=models.CASCADE)
+    cpf = models.CharField(max_length=11, unique=True, validators=[validate_cpf])
    
     class Meta:
         abstract = True
-        db_table = 'tb_pessoa'  # Nome no banco
 
 
 class CategoriaMedica(models.Model):
@@ -72,16 +101,6 @@ class CategoriaMedica(models.Model):
         db_table = 'tb_categoria_medica'  # Nome no banco
 
 
-class CategoriaConvenio(models.Model):
-    nome = models.CharField(max_length=100, unique=True)
-
-    def __str__(self):
-        return self.nome
-   
-    class Meta:
-        db_table = 'tb_categoria_convenio'  # Nome no banco
-
-    
 class Especialidade(models.Model):
     codigo = models.CharField(max_length=10, unique=True)
     nome = models.CharField(max_length=100, unique=True)
@@ -94,56 +113,6 @@ class Especialidade(models.Model):
     class Meta:
         db_table = 'tb_especialidade'  # Nome no banco
 
-
-class Convenio(models.Model):
-    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
-    nome = models.CharField(max_length=100, unique=True)
-     #CRIADO TB_CONVENIO_CATEGORIA PELA RELAÇÃO ManyToManyField
-    categoria = models.ManyToManyField(
-        'CategoriaConvenio',
-        related_name='convenios',
-        verbose_name='Categorias do Convênio',
-        blank=True
-    )
-    cnpj = models.CharField(max_length=18, unique=True)
-    telefone = models.CharField(max_length=20)
-    email = models.EmailField(unique=True)
-    endereco = models.OneToOneField(
-        'Endereco',
-        on_delete=models.SET_NULL,
-        null=True,
-        blank=True  # <- permite que fique vazio no formulário
-    )
-    usuario = models.ForeignKey(User, on_delete=models.CASCADE)
-
-    def __str__(self):
-        return self.nome
-    
-    class Meta:
-        db_table = 'tb_convenio'  # Nome no banco
-
-
-class Compromisso(models.Model):
-    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
-    medico = models.ForeignKey('profissionais.Medico', on_delete=models.CASCADE, related_name='compromissos')
-    empresa = models.ForeignKey('usuarios.Empresa', on_delete=models.SET_NULL, null=True, blank=True, related_name='compromissos')
-    paciente = models.ForeignKey('pacientes.Paciente', on_delete=models.CASCADE, related_name='compromissos')
-    data_inicio = models.DateTimeField()
-    data_fim = models.DateTimeField()
-    titulo = models.CharField(max_length=200, default="Consulta")
-    descricao = models.TextField(blank=True, null=True)
-    criado_em = models.DateTimeField(auto_now_add=True)
-    atualizado_em = models.DateTimeField(auto_now=True)
-
-    def __str__(self):
-        return f"{self.titulo} - {self.paciente.nome} ({self.data_inicio})"
-
-    class Meta:
-        db_table = 'tb_compromisso'
-        indexes = [
-            models.Index(fields=['medico', 'data_inicio']),
-            models.Index(fields=['paciente']),
-        ]
        
 
 

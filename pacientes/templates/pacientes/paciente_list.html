@@ -5,7 +5,7 @@
 <div class="container mt-5">
     <div class="d-flex justify-content-between align-items-center mb-4">
         <h2 class="mb-0">👥 Pacientes</h2>
-        <a href="{% url 'paciente_create' %}" class="btn btn-success">
+        <a href="{% url 'paciente_create' %}" class="btn btn-primary">
             <i class="bi bi-person-plus-fill"></i> Novo Paciente
         </a>
     </div>
@@ -19,49 +19,79 @@
                     <th>Telefone</th>
                     <th>Cidade</th>
                     <th>Estado</th>
+                    <th>Status</th>
                     <th>Ações</th>
                 </tr>
             </thead>
             <tbody>
                 {% for paciente in pacientes %}
-                <tr>
+                <tr {% if not paciente.ativo %}class="table-secondary"{% endif %}>
                     <td>{{ paciente.nome }}</td>
                     <td>{{ paciente.cpf }}</td>
                     <td>{{ paciente.telefone }}</td>
                     <td>{{ paciente.endereco.cidade|default:"Não informado" }}</td>
                     <td>{{ paciente.endereco.estado|default:"Não informado" }}</td>
+                    <td>
+                        {% if paciente.ativo %}
+                            <span class="badge bg-success">Ativo</span>
+                        {% else %}
+                            <span class="badge bg-danger">Inativo</span>
+                        {% endif %}
+                    </td>
                     <td class="text-center">
-                        <a href="{% url 'paciente_edit' paciente.id %}" class="btn btn-sm btn-warning text-white me-1" title="Editar">
-                            <i class="bi bi-pencil-square"></i>
-                        </a>
+                        {% if paciente.ativo %}
+                            <a href="{% url 'paciente_edit' paciente.id %}" class="btn btn-sm btn-warning text-white me-1" title="Editar">
+                                <i class="bi bi-pencil-square"></i>
+                            </a>
+                        {% else %}
+                            <button class="btn btn-sm text-muted me-1" title="Editar" disabled>
+                                <i class="bi bi-pencil-square"></i>
+                            </button>
+                        {% endif %}
 
-                        <!-- Botão que abre o modal -->
-                        <a href="#" class="btn btn-sm btn-danger" title="Excluir"
-                           data-bs-toggle="modal" data-bs-target="#modalExcluir{{ paciente.id }}">
-                           <i class="bi bi-trash"></i>
-                        </a>
+                        {% if paciente.ativo %}
+                            <a href="{% url 'laudo_list' paciente.id %}" class="btn btn-sm btn-info me-1" title="Laudos">
+                                <i class="bi bi-eye"></i>
+                            </a>
+                        {% else %}
+                            <button class="btn btn-sm text-muted me-1" title="Laudos" disabled>
+                                <i class="bi bi-eye"></i>
+                            </button>
+                        {% endif %}
 
-                        <!-- Modal de confirmação -->
-                        <div class="modal fade" id="modalExcluir{{ paciente.id }}" tabindex="-1"
-                             aria-labelledby="labelExcluir{{ paciente.id }}" aria-hidden="true">
-                          <div class="modal-dialog modal-dialog-centered">
-                            <div class="modal-content">
-                              <form method="post" action="{% url 'paciente_delete' paciente.id %}">
-                                {% csrf_token %}
-                                <div class="modal-header bg-danger text-white">
-                                  <h5 class="modal-title" id="labelExcluir{{ paciente.id }}">Confirmar Exclusão</h5>
-                                  <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fechar"></button>
+                        {% if paciente.ativo %}
+                            <!-- Botão que abre o modal para inativar -->
+                            <a href="#" class="btn btn-sm btn-danger me-1" title="Inativar"
+                            data-bs-toggle="modal" data-bs-target="#modalInativar{{ paciente.id }}">
+                            <i class="bi bi-trash"></i>
+                            </a>
+                        {% else %}
+                            <button class="btn btn-sm text-muted me-1" title="Inativar" disabled>
+                                <i class="bi bi-trash"></i>
+                            </button>
+                        {% endif %}
+
+                        <!-- Modal de confirmação para inativação -->
+                        <div class="modal fade" id="modalInativar{{ paciente.id }}" tabindex="-1"
+                            aria-labelledby="labelInativar{{ paciente.id }}" aria-hidden="true">
+                            <div class="modal-dialog modal-dialog-centered">
+                                <div class="modal-content">
+                                    <form method="post" action="{% url 'paciente_inativar' paciente.id %}">
+                                        {% csrf_token %}
+                                        <div class="modal-header bg-danger text-white">
+                                            <h5 class="modal-title" id="labelInativar{{ paciente.id }}">Confirmar Inativação</h5>
+                                            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fechar"></button>
+                                        </div>
+                                        <div class="modal-body">
+                                            Tem certeza que deseja inativar o paciente <strong>{{ paciente.nome }}</strong>?
+                                        </div>
+                                        <div class="modal-footer">
+                                            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                                            <button type="submit" class="btn btn-danger">Inativar</button>
+                                        </div>
+                                    </form>
                                 </div>
-                                <div class="modal-body">
-                                  Tem certeza que deseja excluir o paciente <strong>{{ paciente.nome }}</strong>?
-                                </div>
-                                <div class="modal-footer">
-                                  <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
-                                  <button type="submit" class="btn btn-danger">Excluir</button>
-                                </div>
-                              </form>
                             </div>
-                          </div>
                         </div>
                     </td>
                 </tr>

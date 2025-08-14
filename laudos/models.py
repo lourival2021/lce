@@ -6,6 +6,7 @@ import uuid
 from django.core.exceptions import ValidationError
 import os
 
+
 def get_foto_path(instance, filename):
     ext = filename.split('.')[-1]
     user = instance.usuario
@@ -30,17 +31,14 @@ def validate_image_size(value):
 class ECG(models.Model):
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     paciente = models.ForeignKey('pacientes.Paciente', on_delete=models.CASCADE)
-    medico = models.ForeignKey('profissionais.Medico', on_delete=models.CASCADE)
     peso = models.FloatField('Peso (kg)')
     altura = models.FloatField('Altura (cm)')
     usuario = models.ForeignKey('auth.User', on_delete=models.CASCADE)
-
     data_exame = models.DateField(auto_now_add=True)
     eixo_cardiaco_angulo = models.FloatField(
         help_text="Ângulo do eixo cardíaco em graus (manual ou calculado)",
         choices=[(-180, '-180°'), (-150, '-150°'), (-90, '-90°'), (-30, '-30°'), (0, '0°'), (30, '30°'), (90, '90°'), (150, '150°'), (180, '180°')]
     )
-
     ritmo = models.CharField(
         max_length=50,
         choices=[('Ritmo Sinusial', 'Ritmo Sinusial'),
@@ -49,7 +47,6 @@ class ECG(models.Model):
                  ('Ritmo de Fibrilação Atrial', 'Ritmo de Fibrilação Atrial'),
                  ('Ritmo de Marca-Passo', 'Ritmo de Marca-Passo')],
     )
-
     # Novo campo para upload do traçado
     tracado_ecg = models.FileField(
         upload_to=get_foto_path,  # Pasta onde os arquivos serão salvos
@@ -76,6 +73,7 @@ class ECG(models.Model):
         ('hodges', 'Hodges: QTc = QT + 1,75(FC-60) FC<60 ou FC>110'),
     ])
     laudo = models.TextField('Espaço para Laudo', blank=True)
+    ativo = models.BooleanField(default=True) 
 
     i_amplitude_mV = models.FloatField('Amplitude Derivação I (mV)', null=True, blank=True, help_text="Amplitude da onda QRS na derivação I em mV")
     avf_amplitude_mV = models.FloatField('Amplitude Derivação aVF (mV)', null=True, blank=True, help_text="Amplitude da onda QRS na derivação aVF em mV")
@@ -238,7 +236,8 @@ class ECG(models.Model):
         db_table = 'tb_ecg'
 
     def __str__(self):
-        return f"ECG - {self.paciente} - {self.data_exame}"
+        status = "Ativo" if self.ativo else "Inativo"
+        return f"ECG - {self.paciente} - {self.data_exame} {status})"
     
     def delete(self, *args, **kwargs):
         """Remove o arquivo associado ao tracado_ecg antes de deletar o objeto."""
@@ -290,3 +289,27 @@ class ECGAutomatico(models.Model):
     class Meta:
         db_table = 'tb_ecglaudo'
 
+
+class MedicaoPA(models.Model):
+    OPCOES_SEXO = [
+        ('M', 'Masculino'),
+        ('F', 'Feminino'),
+    ]
+    paciente = models.ForeignKey('pacientes.Paciente', on_delete=models.CASCADE, null=True, blank=True)
+    idade = models.IntegerField()  # Idade em anos
+    sexo = models.CharField(max_length=1, choices=OPCOES_SEXO)  # Sexo da criança
+    altura = models.FloatField()  # Altura em centímetros
+    peso = models.FloatField(null=True, blank=True)  # Peso em kg (novo campo)
+    imc = models.FloatField(null=True, blank=True)
+    pa_sistolica = models.IntegerField()  # Pressão arterial sistólica em mmHg
+    pa_diastolica = models.IntegerField()  # Pressão arterial diastólica em mmHg
+    percentil_altura = models.FloatField(null=True, blank=True)  # Percentil de altura
+    percentil_sistolica = models.FloatField(null=True, blank=True)  # Percentil de PA sistólica
+    percentil_diastolica = models.FloatField(null=True, blank=True)  # Percentil de PA diastólica
+    percentil_imc = models.FloatField(null=True, blank=True)  # Percentil de IMC (novo campo)
+    criado_em = models.DateTimeField(auto_now_add=True)  # Data de criação do registro
+    ativo = models.BooleanField(default=True)
+
+    def __str__(self):
+        status = "Ativo" if self.ativo else "Inativo"
+        return f"Medição de PA para {self.get_sexo_display()} de {self.idade} anos {status})"

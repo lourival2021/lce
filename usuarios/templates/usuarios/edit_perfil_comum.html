@@ -22,16 +22,92 @@
     <div class="card-body">
       <form method="post" enctype="multipart/form-data" novalidate>
         {% csrf_token %}
-        {{ perfil_form|crispy }}
-        <p class="text-muted">Dica: A imagem deve ter no máximo 50 KB e ser redimensionada aproximadamente 150x150 pixels. Use ferramentas como Paint, GIMP ou sites como TinyPNG para ajustar, se necessário.</p>
-          <button type="button" class="btn btn-secondary" onclick="history.back()">Voltar</button>
-    
-          <button type="submit" class="btn btn-primary">
-            <i class="bi bi-save2"></i> Salvar Alterações
-          </button>
+        {% if perfil.logo %}
+            <img src="{{ perfil.logo.url }}" alt="Logo de {{ perfil.nome }}" style="max-width: 150px;">
+        {% endif %}
+        <div class="form-row">
+          <div class="form-group col-md-6">
+            {{ perfil_form.logo|as_crispy_field }}
+          </div>
+          <div class="form-group col-md-6">
+            {{ perfil_form.foto|as_crispy_field }}
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group col-md-4">
+            {{ perfil_form.nome|as_crispy_field }}
+          </div>
+          <div class="form-group col-md-4">
+            {{ perfil_form.especialidade|as_crispy_field }}
+          </div>
+          <!-- Renderiza o campo email explicitamente -->
+          <div class="form-group col-md-4">
+            {{ perfil_form.email|as_crispy_field }}
+            <script>
+              document.getElementById('{{ perfil_form.email.id_for_label }}').setAttribute('readonly', 'readonly');
+            </script>
+            {% if perfil_form.email.errors %}
+              <div class="invalid-feedback d-block">
+                {{ perfil_form.email.errors }}
+              </div>
+            {% endif %}
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group col-md-4">
+            {{ perfil_form.cpf|as_crispy_field }}
+          </div>
+          <div class="form-group col-md-4">
+            {{ perfil_form.crm|as_crispy_field }}
+          </div>
+          <div class="form-group col-md-4">
+            {{ perfil_form.telefone|as_crispy_field }}
+          </div>
+        </div>
+
+        <div class="card-header bg-primary text-white">
+            <h4 class="mb-0">Endereço</h4>
+        </div>
+
+        <!-- Endereço: Rua, Número, Bairro, Cidade, Estado, CEP, Complemento -->
+        <div class="form-row">
+          <div class="form-group col-md-8">
+            {{ endereco_form.rua|as_crispy_field }}
+          </div>
+          <div class="form-group col-md-4">
+            {{ endereco_form.numero|as_crispy_field }}
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group col-md-4">
+            {{ endereco_form.bairro|as_crispy_field }}
+          </div>
+          <div class="form-group col-md-4">
+            {{ endereco_form.cidade|as_crispy_field }}
+          </div>
+          <div class="form-group col-md-4">
+            {{ endereco_form.estado|as_crispy_field }}
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group col-md-6">
+            {{ endereco_form.cep|as_crispy_field }}
+          </div>
+          <div class="form-group col-md-6">
+            {{ endereco_form.complemento|as_crispy_field }}
+          </div>
+        </div>
+
+        <button type="button" class="btn btn-secondary" onclick="history.back()">Voltar</button>
+        <button type="submit" class="btn btn-primary">
+          <i class="bi bi-save2"></i> Salvar Alterações
+        </button>
       </form>
     </div>
-    
   </div>
 </div>
 {% endblock %}

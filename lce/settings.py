@@ -13,10 +13,20 @@ SECRET_KEY = os.environ.get('SECRET_KEY')
 DEBUG = os.environ.get('DEBUG', 'False') == 'True'
 ALLOWED_HOSTS = os.environ.get('ALLOWED_HOSTS', '').split(',')
 
+#CONTROLE POR AGENDAMENTO DE EXEPIRAÇÃO DE PLANO
+CRONJOBS = [
+    ('* * * * *', 'usuarios.cron.check_expired_subscriptions')
+]
+
+# Defina o SITE_URL
+SITE_URL = os.environ.get('SITE_URL', 'https://25fdeaf1fd72.ngrok-free.app')  # Use o domínio real em produção
+MERCADO_PAGO_ACCESS_TOKEN = os.environ.get('MERCADO_PAGO_ACCESS_TOKEN')  # Adicione esta linha
+
 # Application definition
-
 INSTALLED_APPS = [
-
+    #CONTROLE POR AGENDAMENTO DE EXEPIRAÇÃO DE PLANO
+    'django_crontab',
+    
     'django.contrib.sites',  # Necessário para django-allauth
     'allauth',
     'allauth.account',
@@ -34,8 +44,6 @@ INSTALLED_APPS = [
     'core.apps.CoreConfig',
     'usuarios.apps.UsuariosConfig',
     'pacientes.apps.PacientesConfig',
-    'profissionais.apps.ProfissionaisConfig',
-    'fornecedores.apps.FornecedoresConfig',
     'laudos.apps.LaudosConfig',
 
     #INSTALL REQUIRED CRISPY
@@ -71,11 +79,11 @@ SITE_ID = 1
 
 ACCOUNT_AUTHENTICATION_METHOD = "username_email"
 ACCOUNT_USERNAME_REQUIRED = True
+ACCOUNT_UNIQUE_EMAIL = True
 ACCOUNT_EMAIL_REQUIRED = True
 ACCOUNT_EMAIL_VERIFICATION = "mandatory"
 ACCOUNT_LOGOUT_ON_GET = True
 ACCOUNT_EMAIL_CONFIRMATION_EXPIRE_DAYS = 3
-
 
 ########################################################
 
@@ -92,6 +100,7 @@ EMAIL_USE_TLS = config('EMAIL_USE_TLS', cast=bool)
 #########################################################################
 
 MIDDLEWARE = [
+
     'django.middleware.security.SecurityMiddleware',
     'django.contrib.sessions.middleware.SessionMiddleware',
     'django.middleware.common.CommonMiddleware',
@@ -100,6 +109,10 @@ MIDDLEWARE = [
     'django.contrib.messages.middleware.MessageMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
     'allauth.account.middleware.AccountMiddleware',  # Adicionando o middleware do allauth
+
+    #EXPIRAÇÃO PLANO
+    #'usuarios.middleware.SubscriptionCheckMiddleware',
+    'usuarios.middleware.AccessControlMiddleware',  # Use a classe correta
 ]
 
 ROOT_URLCONF = 'lce.urls'
@@ -168,7 +181,7 @@ AUTHENTICATION_BACKENDS = [
 
 LANGUAGE_CODE = 'pt-br'
 
-TIME_ZONE = 'UTC'
+TIME_ZONE = 'America/Sao_Paulo'
 
 USE_I18N = True
 
