@@ -24,19 +24,27 @@ CRONJOBS = [
 #SITE_URL = os.environ.get('SITE_URL', 'https://25fdeaf1fd72.ngrok-free.app','http://191.252.177.45/' )  # Use o domínio real em produção
 
 # Se já tiver no .env, usa o valor
+import os
+import socket
+from dotenv import load_dotenv
+
+load_dotenv()
+
+# Se já existir no .env, usa
 SITE_URL = os.environ.get('SITE_URL')
 
 if not SITE_URL:
     hostname = socket.gethostname()
     local_ip = socket.gethostbyname(hostname)
 
-    # Detecta se é local (127.0.x.x ou 192.168.x.x)
     if local_ip.startswith("127.") or local_ip.startswith("192.168."):
-        SITE_URL = "https://25fdeaf1fd72.ngrok-free.app"  # Seu link local/ngrok
+        SITE_URL = "https://25fdeaf1fd72.ngrok-free.app"  # Local/ngrok
     else:
-        SITE_URL = "http://191.252.177.45/"  # IP/URL do servidor
+        SITE_URL = "http://191.252.177.45"  # Produção
 
-print(f"Rodando com SITE_URL = {SITE_URL}")
+# Remover barra final para evitar erro de URL
+SITE_URL = SITE_URL.rstrip('/')
+
 
 
 MERCADO_PAGO_ACCESS_TOKEN = os.environ.get('MERCADO_PAGO_ACCESS_TOKEN')  # Adicione esta linha
