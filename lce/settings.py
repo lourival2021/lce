@@ -3,7 +3,9 @@ import os
 from decouple import config
 from urllib.parse import urlparse
 from dotenv import load_dotenv
-
+import os
+import socket
+from dotenv import load_dotenv
 
 load_dotenv()  # ← isso carrega as variáveis do .env
 
@@ -19,7 +21,24 @@ CRONJOBS = [
 ]
 
 # Defina o SITE_URL
-SITE_URL = os.environ.get('SITE_URL', 'https://25fdeaf1fd72.ngrok-free.app')  # Use o domínio real em produção
+#SITE_URL = os.environ.get('SITE_URL', 'https://25fdeaf1fd72.ngrok-free.app','http://191.252.177.45/' )  # Use o domínio real em produção
+
+# Se já tiver no .env, usa o valor
+SITE_URL = os.environ.get('SITE_URL')
+
+if not SITE_URL:
+    hostname = socket.gethostname()
+    local_ip = socket.gethostbyname(hostname)
+
+    # Detecta se é local (127.0.x.x ou 192.168.x.x)
+    if local_ip.startswith("127.") or local_ip.startswith("192.168."):
+        SITE_URL = "https://25fdeaf1fd72.ngrok-free.app"  # Seu link local/ngrok
+    else:
+        SITE_URL = "http://191.252.177.45/"  # IP/URL do servidor
+
+print(f"Rodando com SITE_URL = {SITE_URL}")
+
+
 MERCADO_PAGO_ACCESS_TOKEN = os.environ.get('MERCADO_PAGO_ACCESS_TOKEN')  # Adicione esta linha
 
 # Application definition
