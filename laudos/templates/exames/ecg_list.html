@@ -165,7 +165,7 @@
                         <table class="table table-hover table-striped table-bordered" id="data-pa">
                             <thead class="table-dark">
                                 <tr>
-                                    <th>Idade (anos)</th>
+                                    <th>Nascimento</th>
                                     <th>Sexo</th>
                                     <th>Altura (cm)</th>
                                     <th>Peso (kg)</th>
@@ -184,8 +184,8 @@
                             <tbody>
                                 {% for medicao in medicoes_pa %}
                                 <tr {% if not medicao.ativo %}class="table-secondary"{% endif %}>
-                                    <td>{{ medicao.idade }}</td>
-                                    <td>{{ medicao.get_sexo_display }}</td>
+                                    <td>{{ medicao.paciente.data_nascimento|date:"d/m/Y" }}</td>
+                                    <td>{{ medicao.paciente.sexo }}</td>
                                     <td>{{ medicao.altura }}</td>
                                     <td>{{ medicao.peso|default_if_none:"-" }}</td>
                                     <td>{{ medicao.imc }}</td>

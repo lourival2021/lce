@@ -200,6 +200,11 @@ def is_admin(user):
         return False  # Pacientes serão redirecionados
     return user.groups.filter(name='Administradores').exists()
 
+
+from django.http import HttpResponse
+from django.template.loader import render_to_string
+from weasyprint import HTML, CSS
+
 @login_required
 def ecg_impresso(request, id):
     # Buscar o exame específico pelo pk
@@ -272,8 +277,31 @@ def ecg_impresso(request, id):
         },
     }
 
-    logger.debug(f"Renderizando ECG impresso para exame ID: {id}, usuário: {request.user.id}")
-    return render(request, 'exames/ecg_impresso.html', context)
+    # Renderizar o template como string
+    html_string = render_to_string('exames/ecg_impresso.html', context)
+
+    # Definir CSS para a página A4
+    css = CSS(string='''
+        @page {
+            size: A4;
+            margin: 1cm;
+        }
+        body {
+            page-break-inside: avoid;
+        }
+    ''')
+
+    # Converter HTML em PDF
+    html = HTML(string=html_string, base_url=request.build_absolute_uri('/'))
+    pdf_file = html.write_pdf(stylesheets=[css])
+
+    # Enviar o PDF como resposta
+    response = HttpResponse(content_type='application/pdf')
+    response['Content-Disposition'] = f'attachment; filename="relatorio_ecg.pdf"'
+    response.write(pdf_file)
+
+    logger.debug(f"PDF gerado para ECG ID: {id}, usuário: {request.user.id}")
+    return response
 
 ############################################################################
 
@@ -340,6 +368,8 @@ def is_admin(user):
         return False  # Pacientes serão redirecionados
     return user.groups.filter(name='Administradores').exists()
 
+from .utils import calcular_idade,classificar_imc_pediatrico,calcular_faixas_imc
+
 @login_required
 def laudo_list(request, id):
     if request.user.groups.filter(name='Pacientes').exists():
@@ -354,6 +384,14 @@ def laudo_list(request, id):
         logger.warning(f"Usuário {request.user.id} ({request.user.email}) tentou acessar laudos do paciente ID: {id} "
                       f"associado ao usuário {paciente.perfil.usuario.id} ({paciente.perfil.usuario.email})")
         messages.error(request, "Você não tem permissão para acessar os laudos deste paciente.")
+        return redirect('ecg_app:portal_paciente')
+
+    # Verifica se o paciente é pediátrico (idade ≤ 19 anos)
+    idade = calcular_idade(paciente.data_nascimento)
+    IDADE_MAX_PEDIATRICA = 19
+    if idade > IDADE_MAX_PEDIATRICA:
+        logger.warning(f"Paciente ID {id} com idade {idade} não é pediátrico.")
+        messages.error(request, "Este sistema suporta apenas pacientes pediátricos (idade até 19 anos).")
         return redirect('ecg_app:portal_paciente')
 
     # Inicializar variáveis
@@ -396,7 +434,10 @@ def laudo_list(request, id):
         'datas': [],
         'pa_sistolica': [],
         'pa_diastolica': [],
+        'percentil_sistolica': [],
+        'percentil_diastolica': [],
         'imc': [],
+        'percentil_imc': [],
         'classificacoes_imc': [],
         'faixas_imc': {'abaixo_peso': [], 'normal': [], 'sobrepeso': [], 'obesidade': []}
     }
@@ -406,51 +447,29 @@ def laudo_list(request, id):
         pa_imc_data['datas'].append(medicao.criado_em.astimezone(fuso_sp).strftime('%Y-%m-%dT%H:%M'))
         pa_imc_data['pa_sistolica'].append(medicao.pa_sistolica)
         pa_imc_data['pa_diastolica'].append(medicao.pa_diastolica)
+        pa_imc_data['percentil_sistolica'].append(medicao.percentil_sistolica if medicao.percentil_sistolica else None)
+        pa_imc_data['percentil_diastolica'].append(medicao.percentil_diastolica if medicao.percentil_diastolica else None)
+        pa_imc_data['imc'].append(round(medicao.imc, 2) if medicao.imc else None)
+        pa_imc_data['percentil_imc'].append(medicao.percentil_imc if medicao.percentil_imc else None)
+        pa_imc_data['classificacoes_imc'].append(classificar_imc_pediatrico(medicao.percentil_imc) if medicao.percentil_imc else "-")
 
-        # Calcular IMC se peso e altura estiverem disponíveis
+        # Calcular faixas de IMC
         if medicao.peso and medicao.altura:
-            altura_m = medicao.altura / 100
-            imc_valor = medicao.peso / (altura_m ** 2)
-            pa_imc_data['imc'].append(round(imc_valor, 2))
-
-            # Obter valores de referência para faixas de IMC
-            idade_meses = round(medicao.idade * 12)
-            try:
-                if medicao.sexo in LMS_IMC and idade_meses in LMS_IMC[medicao.sexo]:
-                    lms = LMS_IMC[medicao.sexo][idade_meses]
-                    L, M, S = lms['L'], lms['M'], lms['S']
-
-                    def imc_percentil(z):
-                        if L != 0:
-                            return M * ((1 + L * S * z) ** (1 / L))
-                        else:
-                            return M * math.exp(S * z)
-
-                    pa_imc_data['faixas_imc']['abaixo_peso'].append(round(imc_percentil(-1.645), 2))
-                    pa_imc_data['faixas_imc']['normal'].append(round(imc_percentil(1.036), 2))
-                    pa_imc_data['faixas_imc']['sobrepeso'].append(round(imc_percentil(1.645), 2))
-                    pa_imc_data['faixas_imc']['obesidade'].append(round(imc_percentil(1.645), 2))
-                    logger.debug(f"IMC faixas calculadas para idade {idade_meses} meses, sexo {medicao.sexo}: {pa_imc_data['faixas_imc']}")
-                else:
-                    raise KeyError(f"Dados LMS não encontrados para sexo {medicao.sexo}, idade {idade_meses} meses")
-            except KeyError as e:
-                logger.warning(f"Erro ao acessar LMS_IMC: {e}")
-                pa_imc_data['imc'].append(None)
-                pa_imc_data['faixas_imc']['abaixo_peso'].append(None)
-                pa_imc_data['faixas_imc']['normal'].append(None)
-                pa_imc_data['faixas_imc']['sobrepeso'].append(None)
-                pa_imc_data['faixas_imc']['obesidade'].append(None)
-                pa_imc_data['classificacoes_imc'].append("-")
+            faixas_imc = calcular_faixas_imc(idade, medicao.paciente.sexo)
+            pa_imc_data['faixas_imc']['abaixo_peso'].append(faixas_imc['abaixo_peso'])
+            pa_imc_data['faixas_imc']['normal'].append(faixas_imc['normal'])
+            pa_imc_data['faixas_imc']['sobrepeso'].append(faixas_imc['sobrepeso'])
+            pa_imc_data['faixas_imc']['obesidade'].append(faixas_imc['obesidade'])
         else:
             logger.warning(f"Medição sem peso ou altura: peso={medicao.peso}, altura={medicao.altura}")
-            pa_imc_data['imc'].append(None)
             pa_imc_data['faixas_imc']['abaixo_peso'].append(None)
             pa_imc_data['faixas_imc']['normal'].append(None)
             pa_imc_data['faixas_imc']['sobrepeso'].append(None)
             pa_imc_data['faixas_imc']['obesidade'].append(None)
-            pa_imc_data['classificacoes_imc'].append("-")
 
-        pa_imc_data['classificacoes_imc'].append(classificar_imc_pediatrico(medicao.percentil_imc))
+    # Verificar se há dados de PA para evitar gráfico vazio
+    if not pa_imc_data['datas']:
+        messages.warning(request, "Nenhuma medição de pressão arterial disponível para este paciente.")
 
     context = {
         'ecg_data': json.dumps(ecg_data, cls=DjangoJSONEncoder),
@@ -465,9 +484,7 @@ def laudo_list(request, id):
     return render(request, 'exames/ecg_list.html', context)
 
 ############################################################################
-from .utils import calcular_percentil_imc
-from .utils import calcular_percentil_pa
-from .utils import classificar_imc_pediatrico
+from .utils import calcular_percentil_imc,calcular_percentil_pa,classificar_imc_pediatrico,calcular_idade
 
 @login_required
 @user_passes_test(is_admin, login_url='/portal/laudos/')
@@ -489,33 +506,40 @@ def medpa_form(request, id):
         if formulario.is_valid():
             medicao = formulario.save(commit=False)
             medicao.paciente = paciente
-            
-            # Calcular percentis de pressão arterial
+
+            # 🔹 Idade e sexo direto do paciente
+            idade = calcular_idade(paciente.data_nascimento)
+            sexo = paciente.sexo
+
+            # Percentis de PA
             percentil_altura, percentil_sistolica, percentil_diastolica = calcular_percentil_pa(
-                medicao.idade,
-                medicao.sexo,
+                idade,
+                sexo,
                 medicao.pa_sistolica,
                 medicao.pa_diastolica,
                 medicao.altura
             )
-            
-            # Calcular percentil de IMC (se peso foi fornecido)
+
+            # Percentil de IMC (se peso informado)
             if medicao.peso:
                 imc, percentil_imc = calcular_percentil_imc(
-                    medicao.idade,
-                    medicao.sexo,
+                    idade,
+                    sexo,
                     medicao.peso,
                     medicao.altura
                 )
+                medicao.imc = imc
                 medicao.percentil_imc = percentil_imc
             else:
-                imc, percentil_imc = None, None
-            
-            medicao.imc = imc  # <--- Salva o valor do IMC
+                medicao.imc = None
+                medicao.percentil_imc = None
+
+            # Guardar valores
             medicao.percentil_altura = percentil_altura
             medicao.percentil_sistolica = percentil_sistolica
             medicao.percentil_diastolica = percentil_diastolica
             medicao.save()
+
             return redirect('laudo_list', id=paciente.id)
     
     return render(request, 'exames/medpa_form.html', context)

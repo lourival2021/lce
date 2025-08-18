@@ -299,35 +299,35 @@
             <tr>
                 <td>Frequência Cardíaca</td>
                 <td>{{ exame.fc_quadrados|default:'Não informado' }}</td>
-                <td>{{ ecg_data.fc|default:'Não calculado' }} bpm</td>
+                <td>{{ ecg_data.fc|default:'Não calculado' }}</td>
                 <td>{{ ecg_data.fc_ref }}</td>
                 <td class="{{ ecg_data.fc_status }}">{{ ecg_data.fc_status|capfirst }}</td>
             </tr>
             <tr>
                 <td>Intervalo PR</td>
                 <td>{{ exame.pr_quadrados|default:'Não informado' }}</td>
-                <td>{{ ecg_data.pr|default:'Não calculado' }} ms</td>
+                <td>{{ ecg_data.pr|default:'Não calculado' }}</td>
                 <td>{{ ecg_data.pr_ref }}</td>
                 <td class="{{ ecg_data.pr_status }}">{{ ecg_data.pr_status|capfirst }}</td>
             </tr>
             <tr>
                 <td>Duração QRS</td>
                 <td>{{ exame.qrs_quadrados|default:'Não informado' }}</td>
-                <td>{{ ecg_data.qrs|default:'Não calculado' }} ms</td>
+                <td>{{ ecg_data.qrs|default:'Não calculado' }}</td>
                 <td>{{ ecg_data.qrs_ref }}</td>
                 <td class="{{ ecg_data.qrs_status }}">{{ ecg_data.qrs_status|capfirst }}</td>
             </tr>
             <tr>
                 <td>Intervalo QT</td>
                 <td>{{ exame.qt_quadrados|default:'Não informado' }}</td>
-                <td>{{ ecg_data.qt|default:'Não calculado' }} ms</td>
+                <td>{{ ecg_data.qt|default:'Não calculado' }}</td>
                 <td>{{ ecg_data.qt_ref }}</td>
                 <td class="nao-calculado">—</td>
             </tr>
             <tr>
                 <td>Intervalo QTc</td>
                 <td>{{ exame.qt_quadrados|default:'Não informado' }}</td>
-                <td>{{ ecg_data.qtc|default:'Não calculado' }} ms (Método: {{ ecg_data.qtc_method|default:'Não informado' }})</td>
+                <td>{{ ecg_data.qtc|default:'Não calculado' }} (Método: {{ ecg_data.qtc_method|default:'Não informado' }})</td>
                 <td>{{ ecg_data.qtc_ref }}</td>
                 <td class="{{ ecg_data.qtc_status }}">{{ ecg_data.qtc_status|capfirst }}</td>
             </tr>
@@ -337,9 +337,19 @@
     <div class="conclusion">
         <div class="section-title">Laudo</div>
             <p>{{ exame.laudo|default:'Não informado' }}</p>
+        
+        <div class="section-title">Representação Gráfica</div>
     </div>
     <br>
-    <div class="section-title">Representação Gráfica</div>
+    <br>
+    <br>
+    <br>
+    <br>
+    <br>
+    <br>
+    <br>
+    <br>
+    <br>
     <br>
     <br>
     <div class="heart-image-container">
@@ -377,7 +387,6 @@
             </div>
         </div>
     </div>
-    <br>
     <div class="footer">
         <p>Dr. {{ medico_nome|default:'Não informado' }} | CRM: {{ medico_crm|default:'Não informado' }}</p>
         <p><a href="https://www.lce.com.br" target="_blank" style="color: #005566; text-decoration: none;">www.lce.com.br</a> | Email: <a href="mailto:{{ email }}" style="color: #005566; text-decoration: none;">{{ email|default:'contato@lce.com.br' }}</a></p>

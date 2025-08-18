@@ -34,12 +34,11 @@ class PerfilForm(forms.ModelForm):
 
     class Meta:
         model = Perfil
-        fields = ['nome', 'cpf', 'crm', 'especialidade', 'telefone', 'foto', 'logo']
+        fields = ['nome', 'cpf', 'crm', 'telefone', 'foto', 'logo']
         widgets = {
             'nome': forms.TextInput(attrs={'class': 'form-control'}),
             'cpf': forms.TextInput(attrs={'class': 'form-control'}),
             'crm': forms.TextInput(attrs={'class': 'form-control'}),
-            'especialidade': forms.Select(attrs={'class': 'form-control'}),
             'telefone': forms.TextInput(attrs={'class': 'form-control'}),
             'foto': forms.FileInput(attrs={'class': 'form-control-file'}),
             'logo': forms.FileInput(attrs={'class': 'form-control-file'}),

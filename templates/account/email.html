@@ -53,7 +53,9 @@
                                         {% if not emailaddress.primary %}
                                             <button type="submit" name="action_primary" class="btn btn-link btn-sm">{% trans "Tornar Primário" %}</button>
                                         {% endif %}
-                                        <button type="submit" name="action_remove" class="btn btn-danger btn-sm remove-email">{% trans "Remover" %}</button>
+                                        {% if emailaddresses|length > 1 %}
+                                            <button type="submit" name="action_remove" value="{{ emailaddress.email }}" class="btn btn-danger btn-sm remove-email">{% trans "Remover" %}</button>
+                                        {% endif %}
                                     </div>
                                 </li>
                             {% endfor %}
@@ -61,8 +63,9 @@
                         <button type="submit" name="action_send" class="btn btn-secondary">{% trans "Reenviar Verificação" %}</button>
                     </form>
                 {% else %}
-                    <div class="alert alert-warning">
+                    <div class="alert alert-warning alert-dismissible fade show" role="alert">
                         {% trans "Nenhum e-mail está associado à sua conta ainda." %}
+                        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
                     </div>
                 {% endif %}
 

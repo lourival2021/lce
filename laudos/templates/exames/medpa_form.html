@@ -48,12 +48,8 @@
                     <form method="post">
                         {% csrf_token %}
                         <div class="form-row">
-                            <div class="form-group col-md-3">
-                                {{ formulario.idade|as_crispy_field }}
-                            </div>
-                            <div class="form-group col-md-3">
-                                {{ formulario.sexo|as_crispy_field }}
-                            </div>
+        
+         
                             <div class="form-group col-md-3">
                                 {{ formulario.altura|as_crispy_field }}
                             </div>

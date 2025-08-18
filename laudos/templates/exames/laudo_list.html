@@ -16,7 +16,6 @@
                 <tr>
                     <th>Título</th>
                     <th>Conteúdo</th>
-                    <th>Categoria</th>
                     <th>Ações</th>
                 </tr>
             </thead>
@@ -30,7 +29,6 @@
                         <span class="text-muted">(…)</span>
                         {% endif %}
                     </td>
-                    <td>{{ laudo.categoria }}</td>
                     <td class="text-center">
                         <a href="{% url 'ecgautomatico_edit' laudo.id %}" class="btn btn-sm btn-warning text-white me-1" title="Editar">
                             <i class="bi bi-pencil-square"></i>

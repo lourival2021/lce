@@ -280,7 +280,7 @@ class ECGAutomatico(models.Model):
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     titulo = models.CharField(max_length=100, unique=True)
     conteudo = models.TextField()
-    categoria = models.ForeignKey('core.CategoriaMedica', on_delete=models.PROTECT, related_name='categorias')
+    categoria = models.ForeignKey('core.CategoriaMedica', default=1, on_delete=models.PROTECT, related_name='categorias')
     usuario = models.ForeignKey(User, on_delete=models.CASCADE)
 
     def __str__(self):
@@ -296,8 +296,6 @@ class MedicaoPA(models.Model):
         ('F', 'Feminino'),
     ]
     paciente = models.ForeignKey('pacientes.Paciente', on_delete=models.CASCADE, null=True, blank=True)
-    idade = models.IntegerField()  # Idade em anos
-    sexo = models.CharField(max_length=1, choices=OPCOES_SEXO)  # Sexo da criança
     altura = models.FloatField()  # Altura em centímetros
     peso = models.FloatField(null=True, blank=True)  # Peso em kg (novo campo)
     imc = models.FloatField(null=True, blank=True)

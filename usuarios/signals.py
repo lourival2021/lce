@@ -10,6 +10,19 @@ import logging
 logger = logging.getLogger(__name__)
 
 
+from allauth.account.signals import email_confirmed
+from django.dispatch import receiver
+from django.contrib import messages
+from django.shortcuts import redirect
+
+@receiver(email_confirmed)
+def email_confirmed_handler(request, email_address, **kwargs):
+    if request:
+        messages.success(request, "Seu e-mail foi verificado com sucesso! ✅")
+        # garante que vai cair no login
+        request.session['email_verified'] = True
+
+
 @receiver(user_signed_up)
 def add_user_to_admin_group(request, user, **kwargs):
     """

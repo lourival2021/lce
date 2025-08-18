@@ -124,6 +124,7 @@ class Perfil(Pessoa):  # Certifique-se de que Pessoa esteja definido
     especialidade = models.ForeignKey(
         'core.Especialidade',
         on_delete=models.SET_NULL,
+        default=1,
         null=True,
         blank=True,
         verbose_name="Especialidade Médica"

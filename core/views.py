@@ -42,19 +42,11 @@ class Dashboard(LoginRequiredMixin, TemplateView):
                     exames = ECG.objects.filter(paciente=paciente).select_related('paciente__perfil__usuario')
                     logger.debug(f"Primeiro paciente (superusuário): {paciente}, Exames: {exames.count()}")
 
-            if not paciente:
-                messages.warning(self.request, "Nenhum paciente encontrado.")
-                context['no_paciente'] = True
-                logger.info("Nenhum paciente encontrado para o usuário.")
-
         except Perfil.DoesNotExist:
             if not self.request.user.is_superuser:
-                messages.error(self.request, "Usuário não está associado a um perfil.")
-                context['no_perfil'] = True
                 logger.error(f"Perfil não encontrado para usuário {self.request.user.id}")
         except Exception as e:
             logger.error(f"Erro ao carregar contexto do dashboard para usuário {self.request.user.id}: {e}")
-            messages.error(self.request, "Erro ao carregar o dashboard. Tente novamente.")
 
         context.update({
             'paciente': paciente,
@@ -66,11 +58,7 @@ class Dashboard(LoginRequiredMixin, TemplateView):
 
     def get(self, request, *args, **kwargs):
         context = self.get_context_data(**kwargs)
-        if context.get('no_paciente') or context.get('no_perfil'):  # Corrigido 'no_empresa'
-            # Redirecionar para a criação de pacientes
-            return redirect('paciente_create')  # Ajuste para o nome correto da URL
         return super().get(request, *args, **kwargs)
-    
 ######################################################################
 
 @login_required

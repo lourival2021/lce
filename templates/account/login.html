@@ -7,6 +7,18 @@
 
 {% block content %}
 
+{% if messages %}
+  <div class="messages my-3">
+    {% for message in messages %}
+      <div class="alert alert-{{ message.tags }} alert-dismissible fade show" role="alert" style="padding: 10px 15px; margin-bottom: 8px;">
+        {{ message }}
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+      </div>
+    {% endfor %}
+  </div>
+{% endif %}
+
+
 {% get_providers as socialaccount_providers %}
 
 {% if socialaccount_providers %}
@@ -174,5 +186,10 @@
     color: #888;
   }
 </style>
+
+{% block extra_body %}
+  <!-- JavaScript do Bootstrap, caso não esteja no base.html -->
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js" integrity="sha384-YvpcrYf0tY3lHB60NNkmXc5s9fDVZLESaAA55NDzOxhy9GkcIdslK1eN7N6jIeHz" crossorigin="anonymous"></script>
+{% endblock %}
 
 {% endblock %}

@@ -14,7 +14,7 @@ class Paciente(Pessoa):
     data_nascimento = models.DateField()
     sexo = models.CharField(
         max_length=1,
-        choices=[('M', 'Masculino'), ('F', 'Feminino'), ('O', 'Outro')],
+        choices=[('M', 'Masculino'), ('F', 'Feminino')],
     )
     historico_medico = models.TextField('Histórico do Paciente', blank=True)
     endereco = models.OneToOneField(

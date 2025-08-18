@@ -7,7 +7,7 @@ import re
 class LaudoForm(forms.ModelForm):
     class Meta:
         model = ECGAutomatico
-        fields = ['titulo', 'categoria','conteudo']
+        fields = ['titulo', 'conteudo']
 
     def clean_conteudo(self):
         conteudo = self.cleaned_data['conteudo']
@@ -57,18 +57,14 @@ class ECGForm(forms.ModelForm):
 class FormularioPA(forms.ModelForm):
     class Meta:
         model = MedicaoPA
-        fields = ['idade', 'peso', 'sexo', 'altura', 'pa_sistolica', 'pa_diastolica']
+        fields = ['peso', 'altura', 'pa_sistolica', 'pa_diastolica']
         widgets = {
-            'idade': forms.NumberInput(attrs={'min': 1, 'max': 17, 'class': 'form-control'}),
-            'sexo': forms.Select(attrs={'class': 'form-control'}),
             'altura': forms.NumberInput(attrs={'step': '0.1', 'class': 'form-control'}),
             'peso': forms.NumberInput(attrs={'class': 'form-control'}),
             'pa_sistolica': forms.NumberInput(attrs={'class': 'form-control'}),
             'pa_diastolica': forms.NumberInput(attrs={'class': 'form-control'}),
         }
         labels = {
-            'idade': 'Idade (1-17 anos)',
-            'sexo': 'Sexo',
             'altura': 'Altura (cm)',
             'pa_sistolica': 'PA Sistólica (mmHg)',
             'pa_diastolica': 'PA Diastólica (mmHg)',

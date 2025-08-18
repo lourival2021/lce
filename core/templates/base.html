@@ -18,11 +18,18 @@
       background-color: transparent;
     }
     .nav-treeview .nav-link:hover {
-      background-color: #f5f5f5;
+      background-color: #e0e0e0;
       color: #000000;
     }
-
-    /* Custom header styles within AdminLTE */
+    .nav-link.active {
+      background-color: #003087 !important;
+      color: #ffffff !important;
+      font-weight: bold;
+    }
+    .nav-treeview .nav-link.active {
+      background-color: #0040c1 !important;
+      color: #ffffff !important;
+    }
     .main-header {
       background-color: #003087;
       color: #ffffff;
@@ -46,8 +53,6 @@
       color: #ffffff;
       margin-right: 15px;
     }
-
-    /* Custom user dropdown styling */
     .main-header .nav-item .nav-link.dropdown-toggle {
       display: flex;
       align-items: center;
@@ -103,19 +108,25 @@
       padding: 10px;
     }
     .brand-text {
-      font-size: 1.2em; /* Ajuste o tamanho do texto, se desejar */
-      color: #3878d8; /* Define uma cor preta para o texto por padrão */
+      font-size: 1.2em;
+      color: #3878d8;
     }
-
-    /* Estilo para mensagens de expiração */
     .message-container {
-      text-align: center;
-      margin: 10px 0;
+      margin: 15px 0;
       padding: 10px;
-      background-color: #ffebee; /* Fundo vermelho claro */
-      border: 1px solid #ef5350; /* Borda vermelha */
       border-radius: 4px;
-      color: #d32f2f; /* Texto vermelho escuro */
+      position: relative;
+      z-index: 1000; /* Menor que o z-index da barra de navegação e sidebar */
+    }
+    .message-container.success {
+      background-color: #d4edda;
+      border: 1px solid #c3e6cb;
+      color: #155724;
+    }
+    .message-container.error {
+      background-color: #ffebee;
+      border: 1px solid #ef5350;
+      color: #d32f2f;
     }
   </style>
 </head>
@@ -123,7 +134,6 @@
 <body class="hold-transition sidebar-mini layout-fixed">
 <div class="wrapper">
 
-  <!-- Main Header -->
   <nav class="main-header navbar navbar-expand navbar-dark">
     <ul class="navbar-nav">
       <li class="nav-item">
@@ -133,7 +143,6 @@
         {% if current_paciente %}
           {{ current_paciente.nome }} - {{ current_paciente.cpf }}
         {% else %}
-   
         {% endif %}
       </li>
     </ul>
@@ -162,7 +171,6 @@
     </ul>
   </nav>
 
-  <!-- Logout Modal -->
   <div class="modal fade" id="logoutModal" tabindex="-1" role="dialog" aria-labelledby="exampleModalLabel" aria-hidden="true">
     <div class="modal-dialog" role="document">
       <div class="modal-content">
@@ -181,31 +189,17 @@
     </div>
   </div>
 
-  <!-- Mensagens de expiração -->
-  {% if messages %}
-    <div class="message-container">
-      {% for message in messages %}
-        <p>{{ message }}</p>
-      {% endfor %}
-    </div>
-  {% endif %}
-
-  <!-- Main Sidebar Container -->
-  <!-- Main Sidebar Container -->
   <aside class="main-sidebar sidebar-primary elevation-4">
-    <!-- Brand Logo -->
     <a href="{% url 'dashboard' %}" class="brand-link">
       <img src="{% static 'dist/img/logo_lce.png' %}" alt="LCE Logo" class="brand-image img-circle elevation-3" style="opacity: .8">
       <span class="brand-text font-weight-light"><strong>LCE</strong></span>
     </a>
 
-    <!-- Sidebar -->
     <div class="sidebar">
-      <!-- Sidebar Menu -->
       <nav class="mt-2">
         <ul class="nav nav-pills nav-sidebar flex-column" data-widget="treeview" role="menu" data-accordion="false">
           <li class="nav-item">
-            <a href="{% url 'dashboard' %}" class="nav-link active">
+            <a href="{% url 'dashboard' %}" class="nav-link">
               <i class="fas fa-home nav-icon"></i>
               <p>Início</p>
             </a>
@@ -215,12 +209,6 @@
               <a href="{% url 'paciente_list' %}" class="nav-link">
                 <i class="fas fa-users nav-icon"></i>
                 <p>Pacientes</p>
-              </a>
-            </li>
-            <li class="nav-item">
-              <a href="{% url 'especialidade_list' %}" class="nav-link">
-                <i class="fas fa-stethoscope nav-icon"></i>
-                <p>Especialidades</p>
               </a>
             </li>
             <li class="nav-item">
@@ -265,9 +253,7 @@
     </div>
   </aside>
 
-  <!-- Content Wrapper -->
   <div class="content-wrapper">
-    <!-- Content Header -->
     <div class="content-header">
       <div class="container-fluid">
         <div class="row mb-2">
@@ -281,7 +267,17 @@
       </div>
     </div>
 
-    <!-- Main content -->
+    <!-- Mensagens movidas para dentro do content-wrapper -->
+    {% if messages %}
+      <div class="container-fluid">
+        {% for message in messages %}
+          <div class="message-container {{ message.tags }}">
+            <p>{{ message }}</p>
+          </div>
+        {% endfor %}
+      </div>
+    {% endif %}
+
     <section class="content">
       <div class="container-fluid">
         {% block content %}
@@ -290,10 +286,8 @@
     </section>
   </div>
 
-  <!-- Footer -->
   {% include 'footer.html' %}
 
-  <!-- Control Sidebar -->
   <aside class="control-sidebar control-sidebar-dark">
   </aside>
 </div>
@@ -309,37 +303,78 @@
 <script src="{% static 'vendor/datatables/dataTables.bootstrap4.min.js' %}"></script>
 
 <script>
-    $(document).ready(function(){
-        $("#data").DataTable({
-            responsive: true,
-            "aaSorting": [],
-            "pageLength": 10,
-            "language": {
-                "decimal": "",
-                "emptyTable": "Sem dados disponíveis",
-                "info": "Mostrando de _START_ até _END_ de _TOTAL_ registos",
-                "infoEmpty": "Mostrando de 0 até 0 de 0 registos",
-                "infoFiltered": "(filtrado de _MAX_ registos no total)",
-                "infoPostFix": "",
-                "thousands": ",",
-                "lengthMenu": "Mostrar _MENU_ registos",
-                "loadingRecords": "A carregar dados...",
-                "processing": "A processar...",
-                "search": "Procurar:",
-                "zeroRecords": "Não foram encontrados resultados",
-                "paginate": {
-                    "first": "Primeiro",
-                    "last": "Último",
-                    "next": "Seguinte",
-                    "previous": "Anterior"
-                },
-                "aria": {
-                    "sortAscending": ": ordem crescente",
-                    "sortDescending": ": ordem decrescente"
-                }
-            }
-        });
+  $(document).ready(function(){
+    // Configuração do DataTable
+    $("#data").DataTable({
+      responsive: true,
+      "aaSorting": [],
+      "pageLength": 10,
+      "language": {
+        "decimal": "",
+        "emptyTable": "Sem dados disponíveis",
+        "info": "Mostrando de _START_ até _END_ de _TOTAL_ registos",
+        "infoEmpty": "Mostrando de 0 até 0 de 0 registos",
+        "infoFiltered": "(filtrado de _MAX_ registos no total)",
+        "infoPostFix": "",
+        "thousands": ",",
+        "lengthMenu": "Mostrar _MENU_ registos",
+        "loadingRecords": "A carregar dados...",
+        "processing": "A processar...",
+        "search": "Procurar:",
+        "zeroRecords": "Não foram encontrados resultados",
+        "paginate": {
+          "first": "Primeiro",
+          "last": "Último",
+          "next": "Seguinte",
+          "previous": "Anterior"
+        },
+        "aria": {
+          "sortAscending": ": ordem crescente",
+          "sortDescending": ": ordem decrescente"
+        }
+      }
     });
+
+    // Normalizar URLs para comparação
+    function normalizeUrl(url) {
+      if (!url) return '';
+      return url.split('?')[0].split('#')[0].replace(/\/$/, '').toLowerCase();
+    }
+
+    // Gerenciar o estado ativo do menu ao clicar
+    $('.nav-sidebar .nav-link').click(function(e) {
+      e.preventDefault();
+      $('.nav-sidebar .nav-link').removeClass('active');
+      $('.nav-item.has-treeview').removeClass('menu-open');
+      $(this).addClass('active');
+      const parentTreeview = $(this).parents('.nav-item.has-treeview');
+      if (parentTreeview.length) {
+        parentTreeview.addClass('menu-open');
+        parentTreeview.find('> .nav-link').addClass('active');
+      }
+      console.log('Link clicado:', $(this).attr('href'), 'URL normalizada:', normalizeUrl($(this).attr('href')));
+      window.location.href = $(this).attr('href');
+    });
+
+    // Destacar o item do menu correspondente à página atual
+    const currentUrl = normalizeUrl(window.location.pathname);
+    console.log('URL atual:', currentUrl);
+    $('.nav-sidebar .nav-link').each(function() {
+      const linkUrl = normalizeUrl($(this).attr('href'));
+      if (linkUrl && (currentUrl === linkUrl || currentUrl.startsWith(linkUrl + '/'))) {
+        $(this).addClass('active');
+        const parentTreeview = $(this).parents('.nav-item.has-treeview');
+        if (parentTreeview.length) {
+          parentTreeview.addClass('menu-open');
+          parentTreeview.find('> .nav-link').addClass('active');
+        }
+        console.log('Link ativo:', linkUrl);
+      }
+    });
+
+    // Inicializar o AdminLTE treeview
+    $('[data-widget="treeview"]').Treeview('init');
+  });
 </script>
 {% endblock %}
 </body>

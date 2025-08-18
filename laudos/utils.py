@@ -1,6 +1,10 @@
 from scipy.stats import norm
 import math
 import logging
+from datetime import date
+from scipy.interpolate import RegularGridInterpolator, interp1d
+import numpy as np
+
 logger = logging.getLogger(__name__)
 
 #Fontes oficiais da OMS com os parâmetros LMS (5–19 anos)
@@ -350,6 +354,19 @@ LMS_IMC = {
     }
 }
 
+def calcular_idade(data_nascimento: date) -> float:
+    """Retorna a idade em anos (com fração, ex: 12.7 anos)."""
+    hoje = date.today()
+    anos = hoje.year - data_nascimento.year
+    meses = hoje.month - data_nascimento.month
+    dias = hoje.day - data_nascimento.day
+    
+    if meses < 0 or (meses == 0 and dias < 0):
+        anos -= 1
+        meses += 12
+    idade = anos + (meses / 12)
+    return round(idade, 2)
+
 def classificar_imc_pediatrico(percentil_imc):
     """
     Classifica o IMC pediátrico com base no percentil (OMS, 5-19 anos).
@@ -388,50 +405,79 @@ def calcular_percentil_imc(idade, sexo, peso, altura):
         logger.error(f"Idade {idade} fora do intervalo permitido (5-19 anos).")
         return None, None
 
-    # Calcular IMC
-    altura_m = altura / 100  # Converter altura para metros
+    altura_m = altura / 100
     try:
         imc = peso / (altura_m ** 2)
     except ZeroDivisionError:
         logger.error("Altura inválida: %s", altura)
         return None, None
 
-    # Converter idade para meses (arredondar para o mês mais próximo)
     idade_meses = round(idade * 12)
-
-    # Consultar tabela LMS
     try:
         lms_imc = LMS_IMC[sexo][idade_meses]
         L, M, S = lms_imc['L'], lms_imc['M'], lms_imc['S']
         
-        # Calcular Z-score
         if L != 0:
             Z_imc = ((imc / M) ** L - 1) / (L * S)
         else:
             Z_imc = math.log(imc / M) / S
         
-        # Calcular percentil
         percentil_imc = round(norm.cdf(Z_imc) * 100, 2)
         logger.info(f"IMC: {imc:.2f}, Z_imc: {Z_imc:.2f}, Percentil_imc: {percentil_imc}")
         
         return round(imc, 2), percentil_imc
     except KeyError:
         logger.warning("Dados LMS não disponíveis para sexo %s, idade %s meses", sexo, idade_meses)
-        return round(imc, 2), 50  # Retorna IMC com percentil padrão 50% se dados não estiverem disponíveis
+        return round(imc, 2), 50
+
+def calcular_faixas_imc(idade, sexo):
+    """
+    Calcula as faixas de IMC (P5, P85, P95) para pacientes pediátricos com base nas tabelas LMS.
+    
+    Args:
+        idade (float): Idade em anos (5 a 19).
+        sexo (str): 'M' para masculino, 'F' para feminino.
+    
+    Returns:
+        dict: Faixas de IMC {'abaixo_peso': float, 'normal': float, 'sobrepeso': float, 'obesidade': float}
+              ou {'abaixo_peso': None, 'normal': None, 'sobrepeso': None, 'obesidade': None} em caso de erro.
+    """
+    if idade < 5 or idade > 19:
+        logger.error(f"Idade {idade} fora do intervalo permitido (5-19 anos).")
+        return {'abaixo_peso': None, 'normal': None, 'sobrepeso': None, 'obesidade': None}
+
+    idade_meses = round(idade * 12)
+    try:
+        if sexo in LMS_IMC and idade_meses in LMS_IMC[sexo]:
+            lms = LMS_IMC[sexo][idade_meses]
+            L, M, S = lms['L'], lms['M'], lms['S']
+
+            def imc_percentil(z):
+                if L != 0:
+                    return M * ((1 + L * S * z) ** (1 / L))
+                else:
+                    return M * math.exp(S * z)
+
+            faixas = {
+                'abaixo_peso': round(imc_percentil(-1.645), 2),  # P5
+                'normal': round(imc_percentil(1.036), 2),         # P85
+                'sobrepeso': round(imc_percentil(1.645), 2),      # P95
+                'obesidade': round(imc_percentil(1.645), 2)       # P95
+            }
+            logger.debug(f"Faixas IMC calculadas para idade {idade_meses} meses, sexo {sexo}: {faixas}")
+            return faixas
+        else:
+            logger.warning(f"Dados LMS não encontrados para sexo {sexo}, idade {idade_meses} meses")
+            return {'abaixo_peso': None, 'normal': None, 'sobrepeso': None, 'obesidade': None}
+    except KeyError as e:
+        logger.warning(f"Erro ao acessar LMS_IMC: {e}")
+        return {'abaixo_peso': None, 'normal': None, 'sobrepeso': None, 'obesidade': None}
     
 ######################################################################################
 #Fontes oficiais da OMS
 #TABELA ORIGINAL
 #https://www.connecticutchildrens.org/sites/default/files/2023-09/clasp_tool_hypertension_appendices-gh.pdf
 
-from scipy.stats import norm
-from scipy.interpolate import RegularGridInterpolator, interp1d
-import math
-import numpy as np
-import logging
-
-# Configurar logging
-logger = logging.getLogger(__name__)
 
 # Tabelas de referência para altura (baseadas em OMS)
 LMS_ALTURA = {
