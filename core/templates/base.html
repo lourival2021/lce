@@ -116,7 +116,7 @@
       padding: 10px;
       border-radius: 4px;
       position: relative;
-      z-index: 1000; /* Menor que o z-index da barra de navegação e sidebar */
+      z-index: 1000;
     }
     .message-container.success {
       background-color: #d4edda;
@@ -150,9 +150,9 @@
       <li class="nav-item dropdown no-arrow">
         <a class="nav-link dropdown-toggle" href="#" id="userDropdown" role="button" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
           {% if perfil and perfil.foto %}
-            <img src="{{ perfil.foto.url }}" alt="" class="img-fluid">
+            <img src="{{ perfil.foto.url }}" alt="Foto do usuário" class="img-fluid">
           {% else %}
-            <img src="" alt="" class="img-fluid">
+            <img src="{% static 'dist/img/default-user.png' %}" alt="Foto padrão" class="img-fluid">
           {% endif %}
           <span class="user-name d-none d-lg-inline">{{ request.user.username }}</span>
         </a>
@@ -219,11 +219,11 @@
             </li>
           {% endif %}
           <li class="nav-item has-treeview">
-            <a href="#" class="nav-link">
+            <a href="#" class="nav-link" aria-expanded="false" aria-controls="configSubmenu">
               <i class="fas fa-cogs nav-icon"></i>
               <p>Configurações<i class="right fas fa-angle-left"></i></p>
             </a>
-            <ul class="nav nav-treeview">
+            <ul class="nav nav-treeview" id="configSubmenu">
               <li class="nav-item">
                 <a href="{% url 'account_email' %}" class="nav-link">
                   <i class="fas fa-user-cog nav-icon"></i>
@@ -234,11 +234,11 @@
           </li>
           {% if not request.user|is_in_group:'Pacientes' %}
             <li class="nav-item has-treeview">
-              <a href="#" class="nav-link">
+              <a href="#" class="nav-link" aria-expanded="false" aria-controls="infoSubmenu">
                 <i class="fas fa-info-circle nav-icon"></i>
                 <p>Informações<i class="right fas fa-angle-left"></i></p>
               </a>
-              <ul class="nav nav-treeview">
+              <ul class="nav nav-treeview" id="infoSubmenu">
                 <li class="nav-item">
                   <a href="{% url 'planos' %}" class="nav-link">
                     <i class="fas fa-file-alt nav-icon"></i>
@@ -267,7 +267,6 @@
       </div>
     </div>
 
-    <!-- Mensagens movidas para dentro do content-wrapper -->
     {% if messages %}
       <div class="container-fluid">
         {% for message in messages %}
@@ -337,23 +336,35 @@
 
     // Normalizar URLs para comparação
     function normalizeUrl(url) {
-      if (!url) return '';
+      if (!url || url === '#') return '';
       return url.split('?')[0].split('#')[0].replace(/\/$/, '').toLowerCase();
     }
 
+    // Restaurar o estado ativo do menu do localStorage
+    const activeLink = localStorage.getItem('activeMenuLink');
+    if (activeLink) {
+      $('.nav-sidebar .nav-link').removeClass('active');
+      $('.nav-item.has-treeview').removeClass('menu-open');
+      $(`.nav-sidebar .nav-link[href="${activeLink}"]`).addClass('active');
+      const parentTreeview = $(`.nav-sidebar .nav-link[href="${activeLink}"]`).parents('.nav-item.has-treeview');
+      if (parentTreeview.length) {
+        parentTreeview.addClass('menu-open');
+        parentTreeview.find('> .nav-link').addClass('active');
+      }
+    }
+
     // Gerenciar o estado ativo do menu ao clicar
-    $('.nav-sidebar .nav-link').click(function(e) {
-      e.preventDefault();
+    $('.nav-sidebar .nav-link').click(function() {
       $('.nav-sidebar .nav-link').removeClass('active');
       $('.nav-item.has-treeview').removeClass('menu-open');
       $(this).addClass('active');
+      localStorage.setItem('activeMenuLink', $(this).attr('href'));
       const parentTreeview = $(this).parents('.nav-item.has-treeview');
       if (parentTreeview.length) {
         parentTreeview.addClass('menu-open');
         parentTreeview.find('> .nav-link').addClass('active');
       }
       console.log('Link clicado:', $(this).attr('href'), 'URL normalizada:', normalizeUrl($(this).attr('href')));
-      window.location.href = $(this).attr('href');
     });
 
     // Destacar o item do menu correspondente à página atual
@@ -361,8 +372,9 @@
     console.log('URL atual:', currentUrl);
     $('.nav-sidebar .nav-link').each(function() {
       const linkUrl = normalizeUrl($(this).attr('href'));
-      if (linkUrl && (currentUrl === linkUrl || currentUrl.startsWith(linkUrl + '/'))) {
+      if (linkUrl && (currentUrl === linkUrl || currentUrl.startsWith(linkUrl + '/') || (currentUrl === '/laudos' && linkUrl === '/pacientes'))) {
         $(this).addClass('active');
+        localStorage.setItem('activeMenuLink', $(this).attr('href'));
         const parentTreeview = $(this).parents('.nav-item.has-treeview');
         if (parentTreeview.length) {
           parentTreeview.addClass('menu-open');
