@@ -28,7 +28,13 @@ class PacienteForm(forms.ModelForm):
                 format='%Y-%m-%d'
             ),
             'sexo': forms.Select(attrs={'class': 'form-control'}),
-            'historico_medico': forms.Textarea(attrs={'class': 'form-control'}),
+            'historico_medico': forms.Textarea(
+                attrs={
+                    'class': 'form-control',
+                    'rows': 3,   # altura próxima dos outros campos
+                    'style': 'resize: vertical; max-height: 200px;'  # permite aumentar manualmente
+                }
+            ),
         }
 
     def __init__(self, user, *args, is_new=False, **kwargs):

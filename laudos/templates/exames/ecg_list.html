@@ -29,18 +29,18 @@
                 </div>
                 <div class="ecg-content">
                     <div class="graphs-container">
-                        <div class="card shadow-sm border-0" style="flex: 1; min-width: 400px; max-width: 600px;">
+                        <div class="card shadow-sm border-0">
                             <div class="card-body">
                                 <h3 class="card-title text-center mb-4">Evolução de FC</h3>
-                                <div class="chart-container" style="position: relative; height: 40vh; width: 100%; min-height: 300px;">
+                                <div class="chart-container">
                                     <canvas id="graficoEvolucaoFC"></canvas>
                                 </div>
                             </div>
                         </div>
-                        <div class="card shadow-sm border-0" style="flex: 1; min-width: 400px; max-width: 600px;">
+                        <div class="card shadow-sm border-0">
                             <div class="card-body">
                                 <h3 class="card-title text-center mb-4">Evolução de PR, QRS e QTc</h3>
-                                <div class="chart-container" style="position: relative; height: 40vh; width: 100%; min-height: 300px;">
+                                <div class="chart-container">
                                     <canvas id="graficoEvolucaoPRQRS"></canvas>
                                 </div>
                             </div>
@@ -144,18 +144,18 @@
                 </div>
                 <div class="ecg-content">
                     <div class="graphs-container">
-                        <div class="card shadow-sm border-0" style="flex: 1; min-width: 400px; max-width: 600px;">
+                        <div class="card shadow-sm border-0">
                             <div class="card-body">
                                 <h3 class="card-title text-center mb-4">Evolução da Pressão Arterial</h3>
-                                <div class="chart-container" style="position: relative; height: 40vh; width: 100%; min-height: 300px;">
+                                <div class="chart-container">
                                     <canvas id="graficoPressao"></canvas>
                                 </div>
                             </div>
                         </div>
-                        <div class="card shadow-sm border-0" style="flex: 1; min-width: 400px; max-width: 600px;">
+                        <div class="card shadow-sm border-0">
                             <div class="card-body">
                                 <h3 class="card-title text-center mb-4">Evolução do IMC</h3>
-                                <div class="chart-container" style="position: relative; height: 40vh; width: 100%; min-height: 300px;">
+                                <div class="chart-container">
                                     <canvas id="graficoIMC"></canvas>
                                 </div>
                             </div>
@@ -255,17 +255,20 @@
     .ecg-container {
         max-width: 1400px;
         margin: 0 auto;
-        padding: 20px;
+        padding: 15px;
         font-family: Arial, sans-serif;
     }
+
     .ecg-content {
         display: flex;
         flex-direction: column;
-        gap: 20px;
+        gap: 15px;
     }
+
     .nav-tabs {
         border-bottom: 2px solid #007bff;
     }
+
     .nav-tabs .nav-link {
         background-color: #ffffff;
         color: #333;
@@ -273,40 +276,95 @@
         border-radius: 5px 5px 0 0;
         transition: background-color 0.3s ease, color 0.3s ease;
     }
+
     .nav-tabs .nav-link:hover {
         background-color: #e6f0ff;
         color: #0056b3;
     }
+
     .nav-tabs .nav-link.active {
         background-color: #007bff;
         color: #ffffff;
         border-color: #007bff #007bff transparent;
     }
+
     .nav-tabs .nav-link i {
         margin-right: 8px;
     }
+
     .table-responsive {
-        margin-top: 20px;
+        margin-top: 15px;
+        overflow-x: auto;
     }
+
     .table th, .table td {
         vertical-align: middle;
+        font-size: 0.9rem;
     }
+
     .btn-sm {
-        padding: 5px 10px;
+        padding: 4px 8px;
     }
+
     .chart-container {
         position: relative;
-        height: 40vh;
         width: 100%;
-        min-height: 300px;
+        height: 40vh;
+        min-height: 250px;
+        max-height: 400px;
     }
+
     .graphs-container {
         display: flex;
+        flex-wrap: wrap;
         gap: 1rem;
-        flex-wrap: nowrap;
         justify-content: center;
-        overflow-x: auto;
         padding-bottom: 10px;
+    }
+
+    .graphs-container .card {
+        flex: 1 1 100%;
+        min-width: 0;
+        max-width: 100%;
+        margin: 0 auto;
+    }
+
+    @media (min-width: 768px) {
+        .graphs-container .card {
+            flex: 1 1 calc(50% - 1rem);
+            max-width: 600px;
+        }
+    }
+
+    @media (min-width: 1200px) {
+        .graphs-container .card {
+            flex: 1 1 calc(33.33% - 1rem);
+        }
+    }
+
+    @media (max-width: 576px) {
+        .ecg-container {
+            padding: 10px;
+        }
+
+        .table th, .table td {
+            font-size: 0.8rem;
+        }
+
+        .btn-sm {
+            padding: 3px 6px;
+            font-size: 0.75rem;
+        }
+
+        .chart-container {
+            height: 30vh;
+            min-height: 200px;
+        }
+
+        .nav-tabs .nav-link {
+            font-size: 0.85rem;
+            padding: 8px 12px;
+        }
     }
 </style>
 
@@ -323,7 +381,7 @@
         // Gráfico de FC
         const ctxFC = document.getElementById('graficoEvolucaoFC');
         if (ctxFC && ecgData.datas.length) {
-            new Chart(ctxFC.getContext('2d'), {
+            window.graficoEvolucaoFC = new Chart(ctxFC.getContext('2d'), {
                 type: 'line',
                 data: {
                     labels: ecgData.datas,
@@ -377,7 +435,7 @@
         // Gráfico de PR, QRS e QTc
         const ctxPRQRS = document.getElementById('graficoEvolucaoPRQRS');
         if (ctxPRQRS && ecgData.datas.length) {
-            new Chart(ctxPRQRS.getContext('2d'), {
+            window.graficoEvolucaoPRQRS = new Chart(ctxPRQRS.getContext('2d'), {
                 type: 'line',
                 data: {
                     labels: ecgData.datas,
@@ -459,7 +517,7 @@
                 return;
             }
 
-            new Chart(ctxPA.getContext('2d'), {
+            window.graficoPressao = new Chart(ctxPA.getContext('2d'), {
                 type: 'line',
                 data: {
                     labels: paImcData.datas,
@@ -526,7 +584,7 @@
         if (!ctxIMC) {
             console.error('Canvas graficoIMC não encontrado!');
         } else if (paImcData.imc.length) {
-            new Chart(ctxIMC.getContext('2d'), {
+            window.graficoIMC = new Chart(ctxIMC.getContext('2d'), {
                 type: 'line',
                 data: {
                     labels: paImcData.datas,
@@ -696,6 +754,14 @@
         if (document.querySelector('#pa.tab-pane.active')) {
             initGraficoPressao();
         }
+
+        // Redimensionar gráficos quando a janela mudar de tamanho
+        window.addEventListener('resize', function() {
+            if (window.graficoEvolucaoFC) window.graficoEvolucaoFC.resize();
+            if (window.graficoEvolucaoPRQRS) window.graficoEvolucaoPRQRS.resize();
+            if (window.graficoPressao) window.graficoPressao.resize();
+            if (window.graficoIMC) window.graficoIMC.resize();
+        });
     });
 </script>
 {% endblock %}
