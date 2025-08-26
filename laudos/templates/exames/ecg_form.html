@@ -1,7 +1,7 @@
 {% extends 'base.html' %}
-{% block content %}
 {% load crispy_forms_tags %}
 
+{% block content %}
 <div class="container mt-4">
     <ul class="nav nav-tabs" id="myTab" role="tablist">
         <li class="nav-item" role="presentation">
@@ -13,7 +13,6 @@
     <div class="tab-content" id="myTabContent">
         <div class="tab-pane fade show active" id="ecg" role="tabpanel" aria-labelledby="ecg-tab">
             <div class="ecg-container">
-         
                 <div class="card-header bg-primary text-white">
                     <h4 class="mb-0">
                         <i class="bi bi-person-circle"></i>
@@ -22,18 +21,10 @@
                 </div>
                 <div class="ecg-content">
                     <div class="form-section">
-                        <form method="post" enctype="multipart/form-data">
+                        
+                        <form method="post" enctype="multipart/form-data" id="ecgForm" novalidate>
                             {% csrf_token %}
-                            <div class="form-row">
-                                <div class="form-group col-md-6">
-                                    <input type="hidden" name="paciente" value="{{ form.paciente.value }}">
-                                    {% if form.cleaned_data.paciente and form.cleaned_data.paciente.data_nascimento %}
-                                        <span class="calculated-value">
-                                            Idade: {{ form.cleaned_data.idade_anos }} anos (nascimento: {{ form.cleaned_data.paciente.data_nascimento|date:"d/m/Y" }})
-                                        </span>
-                                    {% endif %}
-                                </div>
-                            </div>
+                            <input type="hidden" name="paciente" value="{{ form.paciente.value }}">
                             <div class="form-row">
                                 <div class="form-group col-md-4">
                                     {{ form.peso|as_crispy_field }}
@@ -46,51 +37,52 @@
                                 </div>
                             </div>
                             <div class="form-row">
-                                <div class="form-group col-md-4">
+                                <div class="form-group col-md-4" id="fc_quadrados_group">
                                     {{ form.fc_quadrados|as_crispy_field }}
                                 </div>
-                                <div class="form-group col-md-4">
+                                <div class="form-group col-md-4" id="fc_group" style="display: none;">
+                                    {{ form.fc|as_crispy_field }}
+                                </div>
+                                <div class="form-group col-md-4" id="pr_quadrados_group">
                                     {{ form.pr_quadrados|as_crispy_field }}
                                 </div>
-                                <div class="form-group col-md-4">
+                                <div class="form-group col-md-4" id="pr_group" style="display: none;">
+                                    {{ form.pr|as_crispy_field }}
+                                </div>
+                                      <div class="form-group col-md-4">
                                     {{ form.qrs_quadrados|as_crispy_field }}
                                 </div>
                                 <div class="form-group col-md-4">
                                     {{ form.qt_quadrados|as_crispy_field }}
                                 </div>
+                     
                             </div>
                             <div class="form-row">
                                 <div class="form-group col-md-4">
-                                    {{ form.eixo_cardiaco_angulo|as_crispy_field }}
+                                    {{ form.qtc_method|as_crispy_field }}
                                 </div>
                                 <div class="form-group col-md-4">
-                                    {{ form.qtc_method|as_crispy_field }}
+                                    {{ form.eixo_cardiaco_angulo|as_crispy_field }}
                                 </div>
                                 <div class="form-group col-md-4">
                                     {{ form.tracado_ecg|as_crispy_field }}
                                 </div>
                             </div>
-                            <label for="laudo_padrao">Selecionar Laudo Padrão:</label>
-                            <select id="laudo_padrao" class="form-control">
-                                <option value="">---</option>
-                                {% for laudo in laudos_padrao %}
-                                    <option value="{{ laudo.conteudo|escape }}">{{ laudo.conteudo }}</option>
-                                {% endfor %}
-                            </select>
                             <div class="form-group">
-                                <label for="id_laudo">Laudo:</label>
-                                <textarea name="laudo" id="id_laudo" class="form-control" rows="6">
-                                    {{ form.initial.laudo|default_if_none:'' }}
-                                </textarea>
+                                <label for="laudo_padrao">Selecionar Laudo Padrão:</label>
+                                <select id="laudo_padrao" class="form-control">
+                                    <option value="">---</option>
+                                    {% for laudo in laudos_padrao %}
+                                        <option value="{{ laudo.conteudo|escape }}">{{ laudo.conteudo }}</option>
+                                    {% endfor %}
+                                </select>
                             </div>
-                            <button type="submit" class="btn-submit">Salvar</button>
+                            <div class="form-group">
+                                {{ form.laudo|as_crispy_field }}
+                            </div>
+                            <button type="submit" class="btn-submit" id="submitButton">Salvar</button>
                             <a href="{% url 'laudo_list' id=paciente.id %}" class="btn btn-secondary">Cancelar</a>
                         </form>
-                        {% if messages %}
-                            {% for message in messages %}
-                                <div class="alert alert-success">{{ message }}</div>
-                            {% endfor %}
-                        {% endif %}
                     </div>
                 </div>
             </div>
@@ -131,14 +123,8 @@
     .form-section label {
         font-weight: bold;
     }
-    .calculated-value {
-        margin-left: 10px;
-        font-weight: bold;
-    }
-    .reference-value {
-        margin-left: 10px;
-        color: #666;
-        font-style: italic;
+    .form-text.text-muted {
+        font-size: 0.9em;
     }
     .btn-submit {
         background-color: #4CAF50;
@@ -148,6 +134,10 @@
         border-radius: 5px;
         cursor: pointer;
     }
+    .btn-submit:disabled {
+        background-color: #cccccc;
+        cursor: not-allowed;
+    }
     .btn-secondary {
         background-color: #8b918b;
         color: white;
@@ -156,15 +146,25 @@
         border-radius: 5px;
         cursor: pointer;
     }
-    .btn-submit:hover {
+    .btn-submit:hover:not(:disabled) {
         background-color: #45a049;
     }
     .alert {
         padding: 10px;
         margin-top: 10px;
         border-radius: 5px;
+    }
+    .alert-danger {
+        background-color: #f8d7da;
+        color: #721c24;
+    }
+    .alert-success {
         background-color: #dff0d8;
         color: #3c763d;
+    }
+    .alert-warning {
+        background-color: #fff3cd;
+        color: #856404;
     }
     .nav-tabs {
         border-bottom: 2px solid #007bff;
@@ -196,14 +196,139 @@
 </style>
 
 <script>
-    document.addEventListener('DOMContentLoaded', function () {
-        const select = document.getElementById('laudo_padrao');
-        const textarea = document.getElementById('id_laudo');
-        if (!select || !textarea) return;
-        select.addEventListener('change', function () {
-            const valorSelecionado = this.value;
-            textarea.value = valorSelecionado;
+document.addEventListener("DOMContentLoaded", function() {
+    const fields = document.querySelectorAll("#id_fc, #id_fc_quadrados, #id_pr, #id_pr_quadrados, #id_qrs_quadrados, #id_qt_quadrados, #id_qtc_method, #id_ritmo, #id_eixo_cardiaco_angulo, #id_peso, #id_altura");
+    const laudoField = document.querySelector("#id_laudo");
+    const errorDiv = document.createElement("div");
+    errorDiv.className = "alert alert-danger";
+    errorDiv.style.display = "none";
+    laudoField.parentElement.appendChild(errorDiv);
+
+    fields.forEach(field => {
+        field.addEventListener("input", atualizarPreview);
+        field.addEventListener("change", atualizarPreview);
+    });
+
+    function atualizarPreview() {
+        const formData = new FormData();
+        formData.append("ritmo", document.querySelector("#id_ritmo").value);
+        formData.append("fc_manual", document.querySelector("#id_fc").value); // Mapeia fc para fc_manual
+        formData.append("fc_quadrados", document.querySelector("#id_fc_quadrados").value);
+        formData.append("pr", document.querySelector("#id_pr").value); // PR manual
+        formData.append("pr_quadrados", document.querySelector("#id_pr_quadrados").value);
+        formData.append("qrs_quadrados", document.querySelector("#id_qrs_quadrados").value);
+        formData.append("qt_quadrados", document.querySelector("#id_qt_quadrados").value);
+        formData.append("qtc_method", document.querySelector("#id_qtc_method").value);
+        formData.append("eixo_cardiaco_angulo", document.querySelector("#id_eixo_cardiaco_angulo").value);
+        formData.append("paciente_id", "{{ paciente.id }}");
+        formData.append("peso", document.querySelector("#id_peso").value);
+        formData.append("altura", document.querySelector("#id_altura").value);
+
+        fetch("{% url 'ecg_preview_laudo' %}", {
+            method: "POST",
+            headers: { "X-CSRFToken": "{{ csrf_token }}" },
+            body: formData
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.error) {
+                errorDiv.textContent = data.error;
+                errorDiv.style.display = "block";
+                laudoField.value = "";
+            } else {
+                errorDiv.style.display = "none";
+                laudoField.value = data.laudo;
+            }
+        })
+        .catch(error => {
+            console.error("Erro:", error);
+            errorDiv.textContent = "Erro ao gerar laudo.";
+            errorDiv.style.display = "block";
+            laudoField.value = "";
         });
+    }
+});
+</script>
+
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+        const ritmoSelect = document.getElementById('id_ritmo');
+        const fcQuadradosGroup = document.getElementById('fc_quadrados_group');
+        const fcGroup = document.getElementById('fc_group');
+        const prQuadradosGroup = document.getElementById('pr_quadrados_group');
+        const prGroup = document.getElementById('pr_group');
+        const fcQuadradosInput = document.getElementById('id_fc_quadrados');
+        const prQuadradosInput = document.getElementById('id_pr_quadrados');
+        const fcInput = document.getElementById('id_fc');
+        const prInput = document.getElementById('id_pr');
+        const submitButton = document.getElementById('submitButton');
+        const laudoPadraoSelect = document.getElementById('laudo_padrao');
+        const laudoTextarea = document.getElementById('id_laudo');
+        const form = document.getElementById('ecgForm');
+
+        function updateFields() {
+            const ritmo = ritmoSelect.value;
+            if (ritmo === 'Ritmo de Fibrilação Atrial' || ritmo === 'Ritmo de Marca-Passo') {
+                fcQuadradosGroup.style.display = 'none';
+                fcGroup.style.display = 'block';
+                prQuadradosGroup.style.display = 'none';
+                prGroup.style.display = ritmo === 'Ritmo de Marca-Passo' ? 'block' : 'none';
+                fcQuadradosInput.value = '';
+                fcQuadradosInput.removeAttribute('required');
+                prQuadradosInput.value = '';
+                prQuadradosInput.removeAttribute('required');
+                if (ritmo === 'Ritmo de Fibrilação Atrial') {
+                    prInput.value = '';
+                    prInput.disabled = true;
+                    prInput.removeAttribute('required');
+                    fcInput.setAttribute('required', 'required');
+                } else {
+                    prInput.disabled = false;
+                    prInput.setAttribute('required', 'required');
+                    fcInput.setAttribute('required', 'required');
+                }
+            } else {
+                fcQuadradosGroup.style.display = 'block';
+                fcGroup.style.display = 'none';
+                prQuadradosGroup.style.display = 'block';
+                prGroup.style.display = 'none';
+                fcInput.value = '';
+                fcInput.removeAttribute('required');
+                prInput.value = '';
+                prInput.removeAttribute('required');
+                fcQuadradosInput.setAttribute('required', 'required');
+                prQuadradosInput.setAttribute('required', 'required');
+            }
+            submitButton.disabled = false; // Garantir que o botão Salvar esteja habilitado
+        }
+
+        ritmoSelect.addEventListener('change', updateFields);
+        updateFields(); // Chamar na inicialização
+
+        // Garantir que campos escondidos não bloqueiem a submissão
+        form.addEventListener('submit', function (event) {
+            const ritmo = ritmoSelect.value;
+            if (ritmo === 'Ritmo de Fibrilação Atrial') {
+                fcQuadradosInput.value = '';
+                fcQuadradosInput.removeAttribute('required');
+                prQuadradosInput.value = '';
+                prQuadradosInput.removeAttribute('required');
+                prInput.value = '';
+                prInput.removeAttribute('required');
+            } else if (ritmo === 'Ritmo de Marca-Passo') {
+                fcQuadradosInput.value = '';
+                fcQuadradosInput.removeAttribute('required');
+                prQuadradosInput.value = '';
+                prQuadradosInput.removeAttribute('required');
+            }
+            submitButton.disabled = false; // Garantir que o botão esteja habilitado
+        });
+
+        if (laudoPadraoSelect && laudoTextarea) {
+            laudoPadraoSelect.addEventListener('change', function () {
+                laudoTextarea.value = this.value;
+            });
+        }
     });
 </script>
 

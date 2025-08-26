@@ -27,24 +27,20 @@
                             <i class="fas fa-heartbeat"></i>
                             Laudo - ECG
                         </h4>
-                        
                     </div>
                 </div>
             
                 <div class="ecg-content">
                     <div class="detail-section">
+
                         <div class="detail-row">
-                            <div class="detail-group"><label>Paciente:</label><span>{{ ecg.paciente.nome }}</span></div>
-                            <div class="detail-group"><label>Data do Exame:</label><span>{{ ecg.data_exame|date:'d/m/Y' }}</span></div>
+                            <div class="detail-group col-md-3"><label>Data do Exame:</label><span>{{ ecg.data_exame|date:'d/m/Y' }}</span></div>
+                            <div class="detail-group col-md-3"><label>Sexo:</label><span>{{ ecg.paciente.sexo|default:'Não informado' }}</span></div>
+                            <div class="detail-group col-md-3"><label>Nascimento:</label><span>{{ ecg.paciente.data_nascimento|date:'d/m/Y'|default:'Não informado' }}</span></div>
+                            <div class="detail-group col-md-3"><label>Peso (kg):</label><span>{{ ecg.peso|default:'Não informado' }}</span></div>
+                            <div class="detail-group col-md-3"><label>Altura (cm):</label><span>{{ ecg.altura|default:'Não informado' }}</span></div>
                         </div>
-                        <div class="detail-row">
-                            <div class="detail-group"><label>Sexo:</label><span>{{ ecg.paciente.sexo|default:'Não informado' }}</span></div>
-                            <div class="detail-group"><label>Data de Nascimento:</label><span>{{ ecg.paciente.data_nascimento|date:'d/m/Y'|default:'Não informado' }}</span></div>
-                        </div>
-                        <div class="detail-row">
-                            <div class="detail-group"><label>Peso (kg):</label><span>{{ ecg.peso|default:'Não informado' }}</span></div>
-                            <div class="detail-group"><label>Altura (cm):</label><span>{{ ecg.altura|default:'Não informado' }}</span></div>
-                        </div>
+                
                         <table class="ecg-table">
                             <thead>
                                 <tr>

@@ -13,6 +13,17 @@
                     {% trans "Aqui você pode gerenciar os e-mails associados à sua conta. Após qualquer alteração, você será deslogado e precisará fazer login novamente." %}
                 </p>
 
+                <!-- Instruções para o usuário -->
+                <div class="alert alert-info">
+                    <h6 class="mb-2"><strong>{% trans "Como funciona:" %}</strong></h6>
+                    <ol class="mb-0">
+                        <li>{% trans "Para adicionar um novo e-mail, utilize o formulário abaixo." %}</li>
+                        <li>{% trans "Após adicionar, confirme o e-mail clicando no link que será enviado para ele." %}</li>
+                        <li>{% trans "Para tornar um e-mail primário, primeiro selecione o e-mail desejado na lista e depois clique no botão 'Primário' ao lado dele." %}</li>
+                        <li>{% trans "O e-mail primário será usado para notificações e login." %}</li>
+                    </ol>
+                </div>
+
                 {% if messages %}
                     <div class="alert alert-info">
                         {% for message in messages %}

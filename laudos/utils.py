@@ -849,7 +849,7 @@ def calcular_percentil_pa(idade, sexo, pa_sistolica, pa_diastolica, altura):
     Returns:
         tuple: (percentil_altura, percentil_sistolica, percentil_diastolica)
     """
-    if idade < 1 or idade > 17:
+    if idade < 1 or idade >= 18:
         print(f"Erro: Idade {idade} fora do intervalo permitido (1-17 anos).")
         logger.error("Idade fora do intervalo: %s", idade)
         return None, None, None
@@ -908,3 +908,225 @@ def calcular_percentil_pa(idade, sexo, pa_sistolica, pa_diastolica, altura):
         logger.warning("KeyError em LMS_PA para sexo %s, idade %s", sexo, idade_ref)
 
     return percentil_altura, percentil_sistolica, percentil_diastolica
+
+
+#################################################################################
+#LAUDO ECG
+
+import math
+from django.utils import timezone
+import logging
+from django.contrib import messages
+
+logger = logging.getLogger(__name__)
+
+def calcular(ecg, update_laudo=True):
+    """
+    Calcula os campos automáticos e, opcionalmente, o laudo automático.
+    """
+    # Inicializa campos
+    ecg.qrs = None
+    ecg.qt = None
+    ecg.qtc = None
+    ecg.eixo_cardiaco = None
+
+    # Preserva valores manuais para Marca-Passo e Fibrilação Atrial
+    if ecg.ritmo not in ('Ritmo de Fibrilação Atrial', 'Ritmo de Marca-Passo'):
+        ecg.fc = 1500 / ecg.fc_quadrados if ecg.fc_quadrados else None
+        ecg.pr = ecg.pr_quadrados * 40 if ecg.pr_quadrados else None
+    else:
+        if ecg.ritmo == 'Ritmo de Fibrilação Atrial':
+            ecg.pr = None
+
+    # Cálculos de QRS e QT
+    if ecg.qrs_quadrados:
+        ecg.qrs = ecg.qrs_quadrados * 40
+        logger.debug(f"QRS calculado: {ecg.qrs} ms (qrs_quadrados={ecg.qrs_quadrados})")
+
+    if ecg.qt_quadrados:
+        ecg.qt = ecg.qt_quadrados * 40
+        logger.debug(f"QT calculado: {ecg.qt} ms (qt_quadrados={ecg.qt_quadrados})")
+
+    # Cálculo de QTc
+    if ecg.qt is not None and ecg.fc is not None and ecg.fc > 0:
+        rr = 60 / ecg.fc
+        logger.debug(f"RR calculado: {rr} s (fc={ecg.fc})")
+        method = ecg.qtc_method or 'bazett'
+        logger.debug(f"Método QTc: {method}")
+        if method == 'bazett':
+            if 60 <= ecg.fc <= 90:
+                ecg.qtc = ecg.qt / (rr ** 0.5)
+                logger.debug(f"QTc (Bazett): {ecg.qtc} ms (qt={ecg.qt}, rr={rr})")
+            else:
+                ecg.qtc = None
+                logger.warning(f"Fórmula Bazett não aplicada: FC={ecg.fc} fora da faixa 60-90 bpm")
+                if update_laudo and not ecg.laudo.strip():
+                    ecg.laudo = "Aviso: Fórmula de Bazett não aplicada (FC fora da faixa 60-90 bpm)."
+        elif method == 'framingham':
+            ecg.qtc = ecg.qt + 0.154 * (1 - rr) * 1000
+            logger.debug(f"QTc (Framingham): {ecg.qtc} ms (qt={ecg.qt}, rr={rr}, correction={0.154 * (1 - rr) * 1000})")
+        elif method == 'hodges':
+            ecg.qtc = ecg.qt + 1.75 * (ecg.fc - 60)
+            logger.debug(f"QTc (Hodges): {ecg.qtc} ms (qt={ecg.qt}, fc={ecg.fc})")
+    else:
+        logger.warning(f"QTc não calculado: qt={ecg.qt}, fc={ecg.fc}")
+
+    # Cálculo do eixo cardíaco
+    if ecg.eixo_cardiaco_angulo is None:
+        if ecg.i_amplitude_mV is not None and ecg.avf_amplitude_mV is not None:
+            i_amplitude = ecg.i_amplitude_mV
+            avf_amplitude = ecg.avf_amplitude_mV
+            logger.debug(f"Amplitudes para eixo: i_amplitude_mV={i_amplitude}, avf_amplitude_mV={avf_amplitude}")
+            if abs(i_amplitude) + abs(avf_amplitude) > 0:
+                angulo = math.atan2(avf_amplitude, i_amplitude) * (180 / math.pi)
+                angulo = 90 - angulo
+                valid_angles = [-180, -150, -90, -30, 0, 30, 90, 150, 180]
+                ecg.eixo_cardiaco_angulo = min(valid_angles, key=lambda x: abs(x - angulo))
+                logger.debug(f"Eixo calculado: {angulo}° -> arredondado para {ecg.eixo_cardiaco_angulo}°")
+            else:
+                ecg.eixo_cardiaco_angulo = 0
+                logger.debug("Eixo cardíaco definido como 0° (amplitudes nulas)")
+        else:
+            ecg.eixo_cardiaco_angulo = None
+            logger.debug("Eixo cardíaco não calculado: amplitudes não fornecidas")
+    else:
+        logger.debug(f"Eixo cardíaco fornecido manualmente: {ecg.eixo_cardiaco_angulo}°")
+
+    if ecg.eixo_cardiaco_angulo is not None:
+        if -30 <= ecg.eixo_cardiaco_angulo <= 90:
+            ecg.eixo_cardiaco = 'normal'
+        elif -90 <= ecg.eixo_cardiaco_angulo < -30:
+            ecg.eixo_cardiaco = 'desvio_esquerda'
+        elif 90 < ecg.eixo_cardiaco_angulo <= 180 or -180 <= ecg.eixo_cardiaco_angulo < -90:
+            ecg.eixo_cardiaco = 'desvio_direita'
+        else:
+            ecg.eixo_cardiaco = 'indeterminado'
+        logger.debug(f"Eixo cardíaco: {ecg.eixo_cardiaco}")
+    else:
+        ecg.eixo_cardiaco = None
+
+    # Geração do laudo automático
+    if update_laudo and not ecg.laudo.strip():
+        ref_ranges = get_reference_ranges(ecg)
+        laudo_parts = []
+
+        if ecg.ritmo:
+            ritmo_text = f"{ecg.ritmo}"
+            if ecg.ritmo == 'Ritmo Sinusial' and ecg.fc is not None:
+                if ecg.fc < 60:
+                    ritmo_text += " (Bradicardia sinusal)"
+                elif ecg.fc > 100:
+                    ritmo_text += " (Taquicardia sinusal)"
+            laudo_parts.append(ritmo_text)
+
+        if ecg.fc is not None:
+            status_fc = get_status(ecg.fc, ref_ranges['fc_ref'])
+            laudo_parts.append(f"Frequência cardíaca {status_fc} ({ecg.fc:.0f} bpm)")
+
+        if ecg.pr is not None and ecg.ritmo != 'Ritmo de Marca-Passo':
+            status_pr = get_status(ecg.pr, ref_ranges['pr_ref'])
+            laudo_parts.append(f"Intervalo PR: {ecg.pr:.0f} ms ({status_pr})")
+        elif ecg.pr is not None and ecg.ritmo == 'Ritmo de Marca-Passo':
+            laudo_parts.append(f"Intervalo PR: {ecg.pr:.0f} ms (definido pelo dispositivo)")
+
+        if ecg.qrs is not None:
+            status_qrs = get_status(ecg.qrs, ref_ranges['qrs_ref'])
+            laudo_parts.append(f"Intervalo QRS: {ecg.qrs:.0f} ms ({status_qrs})")
+
+        if ecg.qtc is not None:
+            status_qtc = get_status(ecg.qtc, ref_ranges['qtc_ref'])
+            qtc_max = ref_ranges['qtc_ref'][1]
+            sexo_label = 'masculino' if ref_ranges['sexo'] == 'M' else 'feminino' if ref_ranges['sexo'] == 'F' else 'indefinido'
+            laudo_parts.append(f"Intervalo QTc: {ecg.qtc:.0f} ms (método: {ecg.qtc_method}, {status_qtc}; referência para sexo {sexo_label}: 350-{qtc_max} ms)")
+        else:
+            laudo_parts.append("Intervalo QTc: não calculado.")
+
+        if ecg.eixo_cardiaco_angulo is not None:
+            if ecg.eixo_cardiaco == 'normal':
+                laudo_parts.append(f"Eixo cardíaco: {ecg.eixo_cardiaco} ({ecg.eixo_cardiaco_angulo:.0f}°). Está dentro dos limites normais (-30° a +90°).")
+            elif ecg.eixo_cardiaco == 'desvio_esquerda':
+                laudo_parts.append(f"Eixo cardíaco: {ecg.eixo_cardiaco} ({ecg.eixo_cardiaco_angulo:.0f}°). Apresenta desvio à esquerda (-90° a -30°).")
+            elif ecg.eixo_cardiaco == 'desvio_direita':
+                laudo_parts.append(f"Eixo cardíaco: {ecg.eixo_cardiaco} ({ecg.eixo_cardiaco_angulo:.0f}°). Apresenta desvio à direita (+90° a +180° ou -180° a -90°).")
+            else:
+                laudo_parts.append(f"Eixo cardíaco: {ecg.eixo_cardiaco} ({ecg.eixo_cardiaco_angulo:.0f}°). Não pôde ser determinado com precisão.")
+        else:
+            laudo_parts.append("Eixo cardíaco: não pôde ser determinado.")
+
+        ecg.laudo = ". ".join(laudo_parts) + "."
+        logger.debug(f"Laudo gerado: {ecg.laudo}")
+
+def get_reference_ranges(ecg, request=None):
+    """
+    Retorna as faixas de referência para FC, PR, QRS e QTc.
+    """
+    idade = None
+    sexo = None
+    if not ecg.paciente:
+        logger.error("Paciente não associado ao ECG.")
+        if request:
+            messages.error(request, "Paciente não associado ao ECG.")
+        return {
+            'fc_ref': (60, 100),
+            'pr_ref': (120, 200),
+            'qrs_ref': (70, 100),
+            'qtc_ref': (350, 460),
+            'idade_anos': None,
+            'sexo': None,
+        }
+
+    try:
+        if hasattr(ecg.paciente, 'data_nascimento') and ecg.paciente.data_nascimento:
+            hoje = timezone.now().date()
+            idade = hoje.year - ecg.paciente.data_nascimento.year - (
+                (hoje.month, hoje.day) < (ecg.paciente.data_nascimento.month, ecg.paciente.data_nascimento.day)
+            )
+            logger.debug(f"Idade calculada: {idade} anos para data_nascimento={ecg.paciente.data_nascimento}")
+        else:
+            logger.warning(f"Paciente {ecg.paciente.id} sem data_nascimento definida.")
+            if request:
+                messages.warning(request, "Paciente sem data de nascimento.")
+    except (AttributeError, TypeError) as e:
+        logger.error(f"Erro ao calcular idade: {e}")
+        if request:
+            messages.error(request, f"Erro ao calcular idade: {str(e)}")
+        idade = None
+
+    try:
+        sexo = ecg.paciente.sexo.upper() if hasattr(ecg.paciente, 'sexo') and ecg.paciente.sexo else None
+    except AttributeError as e:
+        logger.error(f"Erro ao acessar sexo do paciente: {e}")
+        if request:
+            messages.error(request, f"Erro ao acessar sexo do paciente: {str(e)}")
+        sexo = None
+
+    fc_ref = (60, 100)
+    pr_ref = (120, 200)
+    qrs_ref = (70, 100)
+    qtc_max = 450 if sexo == 'M' else 460 if sexo == 'F' else 460
+
+    if idade is not None:
+        if idade < 12:
+            fc_ref = (70, 120)
+            qtc_max = 460
+        elif 12 <= idade < 18:
+            fc_ref = (60, 100)
+            qtc_max = 460
+
+    return {
+        'fc_ref': fc_ref,
+        'pr_ref': pr_ref,
+        'qrs_ref': qrs_ref,
+        'qtc_ref': (350, qtc_max),
+        'idade_anos': idade,
+        'sexo': sexo,
+    }
+
+def get_status(value, ref_range):
+    """
+    Determina o status (normal ou alterado) com base no valor e na faixa de referência.
+    """
+    min_val, max_val = ref_range
+    if value is None or min_val is None or max_val is None:
+        return 'nao-calculado'
+    return 'alterado' if value < min_val or value > max_val else 'normal'

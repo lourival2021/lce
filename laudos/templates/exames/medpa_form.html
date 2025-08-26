@@ -35,26 +35,24 @@
                     </h4>
                 </div>
                 <div class="ecg-content">
-                    <p>Insira os dados da criança para calcular os percentis de pressão arterial e altura.</p>
+                    <br>
                     <form method="post">
                         {% csrf_token %}
                         <div class="form-row">
-        
-         
                             <div class="form-group col-md-3">
                                 {{ formulario.altura|as_crispy_field }}
                             </div>
                             <div class="form-group col-md-3">
                                 {{ formulario.peso|as_crispy_field }} <!-- Novo campo peso -->
                             </div>
-                            <div class="form-group col-md-4">
+                            <div class="form-group col-md-3">
                                 {{ formulario.pa_sistolica|as_crispy_field }}
                             </div>
-                            <div class="form-group col-md-4">
+                            <div class="form-group col-md-3">
                                 {{ formulario.pa_diastolica|as_crispy_field }}
                             </div>
                         </div>
-                        <button type="submit" class="btn btn-primary mt-3">Calcular e Salvar</button>
+                        <button type="submit" class="btn btn-primary mt-3">Salvar</button>
                         <a href="{% url 'laudo_list' id=current_paciente.id %}" class="btn btn-secondary mt-3">Voltar</a>
                     </form>
                 </div>

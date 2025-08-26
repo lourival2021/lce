@@ -20,4 +20,7 @@ urlpatterns = [
     path('medicao/inativar/<int:medicao_id>/', views.inativar_medicao, name='inativar_medicao'),
 
     path('medpa/cadastrar/<uuid:id>/', views.medpa_form, name='medpa_form'),
+
+    path('ecg/preview-laudo/', views.ecg_preview_laudo, name='ecg_preview_laudo'),
+
 ]
