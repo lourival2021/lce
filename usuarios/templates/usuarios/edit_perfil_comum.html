@@ -65,38 +65,46 @@
         </div>
 
         <div class="card-header bg-primary text-white">
-            <h4 class="mb-0">Endereço</h4>
+            <h4 class="mb-0">
+                <i class="bi bi-person-circle"></i>
+                Endereço
+            </h4>
         </div>
 
         <!-- Endereço: Rua, Número, Bairro, Cidade, Estado, CEP, Complemento -->
         <div class="form-row">
-          <div class="form-group col-md-8">
-            {{ endereco_form.rua|as_crispy_field }}
-          </div>
-          <div class="form-group col-md-4">
-            {{ endereco_form.numero|as_crispy_field }}
-          </div>
+            <div class="form-group col-md-6">
+                {{ endereco_form.rua.label_tag }}
+                {{ endereco_form.rua }}
+            </div>
+            <div class="form-group col-md-2">
+                {{ endereco_form.numero.label_tag }}
+                {{ endereco_form.numero }}
+            </div>
+            <div class="form-group col-md-4">
+                {{ endereco_form.bairro.label_tag }}
+                {{ endereco_form.bairro }}
+            </div>
         </div>
 
         <div class="form-row">
-          <div class="form-group col-md-4">
-            {{ endereco_form.bairro|as_crispy_field }}
-          </div>
-          <div class="form-group col-md-4">
-            {{ endereco_form.cidade|as_crispy_field }}
-          </div>
-          <div class="form-group col-md-4">
-            {{ endereco_form.estado|as_crispy_field }}
-          </div>
-        </div>
-
-        <div class="form-row">
-          <div class="form-group col-md-6">
-            {{ endereco_form.cep|as_crispy_field }}
-          </div>
-          <div class="form-group col-md-6">
-            {{ endereco_form.complemento|as_crispy_field }}
-          </div>
+            
+            <div class="form-group col-md-3">
+                {{ endereco_form.cidade.label_tag }}
+                {{ endereco_form.cidade }}
+            </div>
+            <div class="form-group col-md-2">
+                {{ endereco_form.estado.label_tag }}
+                {{ endereco_form.estado }}
+            </div>
+            <div class="form-group col-md-2">
+                {{ endereco_form.cep.label_tag }}
+                {{ endereco_form.cep }}
+            </div>
+            <div class="form-group col-md-5">
+                {{ endereco_form.complemento.label_tag }}
+                {{ endereco_form.complemento }}
+            </div>
         </div>
 
         <button type="button" class="btn btn-secondary" onclick="history.back()">Voltar</button>
