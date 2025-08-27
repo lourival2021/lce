@@ -46,7 +46,7 @@
 
         <!-- Linha 2: Telefone, Email, CPF -->
         <div class="form-row">
-            <div class="form-group col-md-4">
+            <div class="form-group col-md-2">
                 {{ paciente_form.telefone.label_tag }}
                 {{ paciente_form.telefone }}
             </div>
@@ -57,50 +57,29 @@
                     <div class="text-danger">{{ paciente_form.email.errors }}</div>
                 {% endif %}
             </div>
-            <div class="form-group col-md-4">
+            <div class="form-group col-md-2">
                 {{ paciente_form.cpf.label_tag }}
                 {{ paciente_form.cpf }}
                 {% if paciente_form.cpf.errors %}
                     <div class="text-danger">{{ paciente_form.cpf.errors }}</div>
                 {% endif %}
             </div>
-        </div>
-        
-        <!-- Linha 3: Data Nascimento, Sexo, Convênio, Número Carteira -->
-        <div class="form-row">
-            <div class="form-group col-md-3">
+            <div class="form-group col-md-2">
                 {{ paciente_form.data_nascimento.label_tag }}
                 {{ paciente_form.data_nascimento }}
             </div>
-            <div class="form-group col-md-3">
+            <div class="form-group col-md-2">
                 {{ paciente_form.sexo.label_tag }}
                 {{ paciente_form.sexo }}
             </div>
-            <div class="form-group col-md-3">
-                {{ paciente_form.numero_carteira.label_tag }}
-                {% if paciente_form.numero_carteira.errors %}
-                    <div class="text-danger">{{ paciente_form.numero_carteira.errors }}</div>
-                {% endif %}
-            </div>
         </div>
 
-        <!-- Linha 4: Peso, Altura -->
-        <div class="form-row">
-            <div class="form-group col-md-6">
-                {{ paciente_form.peso.label_tag }}
-                {{ paciente_form.peso }}
-            </div>
-            <div class="form-group col-md-6">
-                {{ paciente_form.altura.label_tag }}
-                {{ paciente_form.altura }}
-            </div>
-        </div>
         <div class="form-group col-md-12">
             {{ paciente_form.historico_medico|as_crispy_field }}
         </div>
 
         <hr>
-          <div class="card-header bg-primary text-white">
+        <div class="card-header bg-primary text-white">
             <h4 class="mb-0">
                 <i class="bi bi-person-circle"></i>
                 Endereço
@@ -109,37 +88,35 @@
 
         <!-- Endereço: Rua, Número, Bairro, Cidade, Estado, CEP, Complemento -->
         <div class="form-row">
-            <div class="form-group col-md-8">
+            <div class="form-group col-md-6">
                 {{ endereco_form.rua.label_tag }}
                 {{ endereco_form.rua }}
             </div>
-            <div class="form-group col-md-4">
+            <div class="form-group col-md-2">
                 {{ endereco_form.numero.label_tag }}
                 {{ endereco_form.numero }}
             </div>
-        </div>
-
-        <div class="form-row">
             <div class="form-group col-md-4">
                 {{ endereco_form.bairro.label_tag }}
                 {{ endereco_form.bairro }}
             </div>
-            <div class="form-group col-md-4">
-                {{ endereco_form.cidade.label_tag }}
-                {{ endereco_form.cidade }}
-            </div>
-            <div class="form-group col-md-4">
-                {{ endereco_form.estado.label_tag }}
-                {{ endereco_form.estado }}
-            </div>
         </div>
 
         <div class="form-row">
-            <div class="form-group col-md-6">
+            
+            <div class="form-group col-md-3">
+                {{ endereco_form.cidade.label_tag }}
+                {{ endereco_form.cidade }}
+            </div>
+            <div class="form-group col-md-2">
+                {{ endereco_form.estado.label_tag }}
+                {{ endereco_form.estado }}
+            </div>
+            <div class="form-group col-md-2">
                 {{ endereco_form.cep.label_tag }}
                 {{ endereco_form.cep }}
             </div>
-            <div class="form-group col-md-6">
+            <div class="form-group col-md-5">
                 {{ endereco_form.complemento.label_tag }}
                 {{ endereco_form.complemento }}
             </div>
